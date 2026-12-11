@@ -75,6 +75,17 @@ class Vault:
                 out.append(r)
         return out
 
+    def replace_rules(self, rules: list[dict]) -> None:
+        """Rewrite rules.jsonl and the rule lines of OPINION.md (memory dreaming). Other OPINION.md lines are kept."""
+        with self._lock:
+            (self.dir / "rules.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rules), "utf-8")
+            keep = [ln for ln in (self.dir / "OPINION.md").read_text("utf-8").splitlines() if not re.match(r"^- \[[^\]]+\] ", ln)]
+            lines = keep + [f"- [{r['scope']}] {r['rule']}  _(by {r['owner']})_" for r in rules]
+            (self.dir / "OPINION.md").write_text("\n".join(lines) + ("\n" if lines else ""), "utf-8")
+
+    def improvements(self) -> list[str]:
+        return [ln[2:] for ln in (self.dir / "IMPROVEMENTS.md").read_text("utf-8").splitlines() if ln.startswith("- ")]
+
     def improve(self, note: str, owner: str | None = None) -> None:
         with self._lock, (self.dir / "IMPROVEMENTS.md").open("a", encoding="utf-8") as f:
             f.write(f"- {time.strftime('%Y-%m-%d')} ({owner or paths.default_owner()}): {' '.join(note.split())}\n")

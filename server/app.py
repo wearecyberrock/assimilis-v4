@@ -1,6 +1,7 @@
 """The Assimilis server. Small routers under server/routers/, each < 400 lines. Starts in well under 3 seconds."""
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import importlib
 import logging
@@ -41,7 +42,10 @@ def create_app(state: State | None = None) -> Starlette:
     @contextlib.asynccontextmanager
     async def lifespan(_app):
         boot["ms"] = int((time.time() - t0) * 1000)  # building the app until it serves; fixed once, not uptime
+        tasks = [asyncio.create_task(fn()) for fn in state.background]  # e.g. nightly memory dreaming
         yield
+        for t in tasks:
+            t.cancel()
 
     async def health(_):
         return JSONResponse({"ok": True, "routers": loaded, "boot_ms": boot.get("ms"), "up_s": int(time.time() - t0)})

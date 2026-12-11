@@ -18,6 +18,7 @@ class State:
     def __init__(self, base_url: str | None = None):
         self.base_url = base_url  # where this server listens; Hermes uses base_url/brain/v1
         self._lock = threading.Lock()
+        self.background: list = []  # coroutine functions routers want running while the server is up (see app lifespan)
 
     @cached_property
     def pool(self) -> AccountPool:

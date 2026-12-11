@@ -21,6 +21,7 @@ from core.agent import interrupt
 from core.jobs import verify, workspace
 from core.jobs.budget import Budget, Meter
 from core.jobs.tree import RunTree
+from core.memory.words import similar, words
 from core.roles import append_rule, load_role, parse_contract
 
 RETRIES = 1  # one fix attempt per failed check, then blocked
@@ -80,11 +81,11 @@ class JobRunner:
         role = self.live[job_id]["role"] if job_id in self.live else workspace.meta(ws).get("role", "default")
         owner = owner or paths.default_owner()
         source = f"{job_id}#{step}"
-        earlier = [r for r in self.vault.rules(role) if _similar(r["rule"], text)]
+        earlier = [r for r in self.vault.rules(role) if similar(r["rule"], text)]
         rule = self.vault.add_rule(text, owner, role, source=source)
         already = load_role(role)["rules"]
         written = [re.sub(r"_\(.*?\)_\s*$", "", line) for line in already.splitlines()]  # drop the "(from …)" note
-        promoted = bool(earlier) and not any(_similar(line, text) for line in written)
+        promoted = bool(earlier) and not any(similar(line, text) for line in written)
         if promoted:
             append_rule(role, text, f"{earlier[0].get('source')} and {source}", owner)
         return {"rule": rule, "promoted": promoted, "role": role}
@@ -248,19 +249,3 @@ def _previous_output(ws: Path, stage: str) -> Path | None:
     return p if p.exists() else None
 
 
-_FILLER = {"the", "and", "for", "with", "always", "every", "all", "any", "each", "you", "your", "that", "this",
-           "must", "should", "please", "never", "don", "not"}
-
-
-def _words(s: str) -> set[str]:
-    """Content words, plurals folded, so "Put the date on every report" matches "Always date the reports"."""
-    out = set()
-    for w in re.findall(r"[a-z0-9]+", s.lower()):
-        if len(w) > 2 and w not in _FILLER:
-            out.add(w[:-1] if len(w) > 4 and w.endswith("s") and not w.endswith("ss") else w)
-    return out
-
-
-def _similar(a: str, b: str) -> bool:
-    wa, wb = _words(a), _words(b)
-    return bool(wa and wb) and len(wa & wb) / len(wa | wb) >= 0.6
