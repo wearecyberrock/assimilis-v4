@@ -1,0 +1,12 @@
+[project]
+name = "assimilis"
+version = "4.0.0a1"
+description = "Assimilis V4 — the owner's own main agent: Hermes engine + Brain Pool + World canvas."
+requires-python = ">=3.13"
+dependencies = ["starlette>=1.0", "uvicorn>=0.30", "httpx>=0.28", "pyyaml>=6"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+pythonpath = ["."]
