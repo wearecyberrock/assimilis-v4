@@ -10,7 +10,7 @@ from starlette.responses import JSONResponse
 
 from core import paths
 
-OPEN_PATHS = ("/health",)
+OPEN_PATHS = ("/health", "/assimilis-api/v1/link/")  # the Link checks its own device tokens
 
 
 def server_token() -> str:

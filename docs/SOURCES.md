@@ -36,3 +36,10 @@ The Core's 1,200-particle swarm comes from this engine; without it `assimilis-co
 |---|---|---|
 | `core/hands/cdp.py` | `scripts/assimilis_pc.py`: `find_browser`, `_CDPWebSocket` (verbatim, renamed `CDPWebSocket`), `_cdp_get_json`, `_close_browser`, `ensure_browser`, `_eval_js`, `_wait_ready` | profile in `data/pc/`, headless by default, Windows Explorer launch dropped |
 | `core/hands/browser.py` | link extraction from `_extract_links` | new: one locked session, fractional clicks for the canvas card, `text` for cheap agent reading |
+
+## HES and the Assimilis Link (adapted, 2026-12-11)
+
+| V4 file | Copied from (Elevedenbot `assimilis-3` @ ceefc82e) | Change |
+|---|---|---|
+| `core/hes/devices.py` | `organelle/hes/store.py` `pair_device`, `authenticate_device_token`, `revoke_device` | JSON store instead of SQLite; every device has an `owner` |
+| `server/routers/hes.py` | `server/api/assimilis_link.py` (paths, pairing code, lend policy, error wording, 4-turn limit) | turns run on the Brain Pool router as the device owner (not a Hermes turn): cheaper, and private accounts stay private |
