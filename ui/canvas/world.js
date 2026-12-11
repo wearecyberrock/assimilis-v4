@@ -19,6 +19,7 @@
 
   /* kind: { label, mount(obj, body, ctx) -> { update?(obj), dispose?() }, defaults?: props, teach?: bool } */
   W.register = (kind, def) => { W.kinds[kind] = def; };
+  const changed = () => { if (W.onChange) W.onChange(W.objs.size); };
 
   let viewRaf = 0, provRaf = 0;
   const scheduleProv = () => { if (!provRaf) provRaf = requestAnimationFrame(() => { provRaf = 0; drawProvenance(); }); };
@@ -42,7 +43,8 @@
     let out = '';
     for (const o of W.objs.values()) for (const src of o.provenance || []) {
       const s = W.objs.get(src); if (!s) continue;
-      out += `<line x1="${s.x + s.w / 2}" y1="${s.y + s.h / 2}" x2="${o.x + o.w / 2}" y2="${o.y + o.h / 2}"/>`;
+      const x1 = s.x + s.w / 2, y1 = s.y + s.h / 2, x2 = o.x + o.w / 2, y2 = o.y + o.h / 2, mx = (x1 + x2) / 2;
+      out += `<path d="M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}"/><circle cx="${x2}" cy="${y2}" r="3"/>`;
     }
     prov.innerHTML = out;
   }
@@ -50,7 +52,7 @@
   function frame(o) {
     const el = document.createElement('section');
     el.className = 'wo'; el.dataset.id = o.id; el.dataset.kind = o.kind;
-    el.innerHTML = `<header class="wo-head"><b class="wo-title"></b><span class="wo-kind"></span><span class="wo-owner" title="owner"></span><button class="wo-t" title="Teach this object" aria-expanded="false">Teach</button><button class="wo-x" title="Remove" aria-label="Remove">×</button></header>
+    el.innerHTML = `<header class="wo-head"><i class="wo-dot"></i><b class="wo-title"></b><span class="wo-kind"></span><span class="wo-owner" title="owner"></span><button class="wo-t" title="Teach this object" aria-expanded="false">Teach</button><button class="wo-btn wo-min" title="Collapse" aria-label="Collapse">−</button><button class="wo-btn wo-max" title="Full screen" aria-label="Full screen">⤢</button><button class="wo-btn wo-x" title="Remove" aria-label="Remove">×</button></header>
       <div class="wo-body"></div><div class="wo-teach"></div><i class="wo-resize"></i>`;
     layer.appendChild(el);
     return el;
@@ -58,7 +60,7 @@
   function place(o, el) {
     Object.assign(el.style, { left: o.x + 'px', top: o.y + 'px', width: o.w + 'px', height: o.h + 'px' });
     el.querySelector('.wo-title').textContent = o.title;
-    el.querySelector('.wo-kind').textContent = (W.kinds[o.kind] || {}).label || o.kind;
+    const kl = (W.kinds[o.kind] || {}).label || o.kind, kEl = el.querySelector('.wo-kind'); kEl.textContent = kl; kEl.hidden = kl.toLowerCase() === String(o.title).toLowerCase();
     el.querySelector('.wo-owner').textContent = o.owner;
   }
 
@@ -75,6 +77,9 @@
     if (io) io.observe(el);
   }
   function wire(o, el) {
+    el.querySelector('.wo-min').addEventListener('click', () => el.classList.toggle('min'));
+    el.querySelector('.wo-max').addEventListener('click', () => { el.classList.toggle('max'); const l = W.live.get(o.id); if (l && l.inst.resize) setTimeout(() => l.inst.resize(), 30); });
+    el.addEventListener('pointerdown', () => { layer.querySelectorAll('.wo.sel').forEach((x) => x !== el && x.classList.remove('sel')); el.classList.add('sel'); });
     const tbtn = el.querySelector('.wo-t');
     tbtn.addEventListener('click', () => { const on = el.classList.toggle('teach-open'); tbtn.setAttribute('aria-expanded', on); tbtn.classList.toggle('on', on); });
     el.querySelector('.wo-x').addEventListener('click', async () => { await api('/api/world/canvas/objects/' + o.id, undefined, 'DELETE'); remove(o.id); });
@@ -105,14 +110,14 @@
   }
   function remove(id) {
     const l = W.live.get(id); if (l) { if (io) io.unobserve(l.el); if (l.inst.dispose) l.inst.dispose(); l.el.remove(); }
-    W.live.delete(id); W.objs.delete(id); scheduleProv();
+    W.live.delete(id); W.objs.delete(id); scheduleProv(); changed();
   }
   async function add(kind, extra) {
     const c = host.getBoundingClientRect();
     const x = (c.width / 2 - W.view.x) / W.view.zoom - 200, y = (c.height / 2 - W.view.y) / W.view.zoom - 150;
     const def = W.kinds[kind] || {};
     const o = await api('/api/world/canvas/objects', Object.assign({ kind, x: Math.round(x), y: Math.round(y), title: def.label, props: Object.assign({}, def.defaults) }, extra));
-    addToDom(o); drawProvenance(); return o;
+    addToDom(o); drawProvenance(); changed(); return o;
   }
 
   function bindViewport() {
@@ -138,7 +143,7 @@
     W.view = Object.assign({ x: 0, y: 0, zoom: 1 }, doc.view);
     applyView();
     doc.objects.forEach(addToDom);
-    drawProvenance();
+    drawProvenance(); changed();
     return W;
   };
   /* Fit: zoom and pan so every object is on screen. */

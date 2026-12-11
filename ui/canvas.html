@@ -11,19 +11,26 @@
   <link rel="stylesheet" href="brand/assimilis-graphite.css">
   <link rel="stylesheet" href="canvas/canvas.css">
 </head>
-<body>
+<body class="world-page">
   <header class="wt">
-    <a class="wt-back" href="/" title="Back to the Core">◉ Core</a>
-    <b class="wt-title">World</b>
-    <select id="addKind" aria-label="Add object"><option value="">+ Add object…</option></select>
-    <button id="provBtn" class="on" title="Show where each object came from">Provenance</button>
-    <button id="fitBtn" title="Fit every object on screen">Fit</button>
-    <button id="tidyBtn" title="Arrange objects in rows, no overlap">Tidy</button>
-    <button id="resetBtn" title="Reset view">Reset view</button>
-    <span id="zoomRead" class="wt-zoom">100%</span>
+    <a class="wt-title" href="/" title="Back to the Core">Assimilis <span>World</span></a>
+    <select id="addKind" aria-label="Add object"><option value="">+ Add object</option></select>
+    <button id="provBtn" class="wt-pill on" title="Show where each object came from">Provenance</button>
+    <button id="fitBtn" class="wt-pill" title="Fit every object on screen">Fit</button>
+    <button id="tidyBtn" class="wt-pill" title="Arrange objects in rows, no overlap">Tidy</button>
+    <button id="resetBtn" class="wt-pill" title="Back to 100%">Reset view</button>
+    <span class="wt-gap"></span>
+    <span class="wt-read">Objects <b id="objRead">0</b></span>
+    <span class="wt-read">Zoom <b id="zoomRead">100%</b></span>
+    <span class="wt-themes" role="group" aria-label="Colour">
+      <button data-theme="violet" title="Violet" aria-label="Violet"><i></i></button><button data-theme="amber" title="Amber" aria-label="Amber"><i></i></button><button data-theme="cyan" title="Cyan" aria-label="Cyan"><i></i></button><button data-theme="graphite" title="Graphite" aria-label="Graphite"><i></i></button>
+    </span>
   </header>
   <main id="world" class="world" aria-label="World canvas"></main>
+  <div class="world-empty" id="worldEmpty" hidden><b>Empty world</b><p>Add an object, or ask Assimilis to make one.</p></div>
+  <a class="mini-core" href="/" title="Back to the Core"><div class="mini-core-stage" id="miniCore"></div><span class="mini-core-k">Core</span></a>
   <script src="core/api.js"></script>
+  <script src="core/assimilis-core.js"></script>
   <script src="holo/holo-materials.js"></script>
   <script src="holo/holo-viewer.js"></script>
   <script src="canvas/world.js"></script>
@@ -35,16 +42,6 @@
   <script src="canvas/objects/role.js"></script>
   <script src="canvas/objects/hologram.js"></script>
   <script src="canvas/objects/note.js"></script>
-  <script>
-    const W = AssimilisWorld;
-    const sel = document.getElementById('addKind');
-    Object.entries(W.kinds).forEach(([k, d]) => sel.insertAdjacentHTML('beforeend', `<option value="${k}">${d.label}</option>`));
-    sel.addEventListener('change', () => { if (sel.value) W.add(sel.value); sel.value = ''; });
-    document.getElementById('provBtn').addEventListener('click', (e) => e.currentTarget.classList.toggle('on', W.toggleProvenance()));
-    document.getElementById('fitBtn').addEventListener('click', W.fit);
-    document.getElementById('tidyBtn').addEventListener('click', W.tidy);
-    document.getElementById('resetBtn').addEventListener('click', W.resetView);
-    W.mount(document.getElementById('world'));
-  </script>
+  <script src="canvas/page.js"></script>
 </body>
 </html>

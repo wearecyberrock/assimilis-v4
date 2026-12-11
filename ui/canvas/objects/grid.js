@@ -15,7 +15,7 @@
         const w = scroll.clientWidth || 400;
         cols = obj.props.columns || Math.max(1, Math.floor((w + GAP) / (MIN_W + GAP)));
         spacer.style.height = Math.ceil(items().length / cols) * (CELL_H + GAP) + 'px';
-        count.textContent = items().length + ' variations';
+        count.innerHTML = '<b>' + items().length + '</b> variations';
         draw();
       }
       function draw() {
