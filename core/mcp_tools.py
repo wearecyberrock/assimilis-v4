@@ -291,6 +291,31 @@ class ToolRegistry:
             _schema({"action": {"type": "string", "enum": list(DESKTOP_ACTIONS)}, "target": "s", "text": "s", "title": "s",
                      "x": "i", "y": "i", "key": "s", "button": "i"}, ["action"]), _desktop_action)
 
+        # ---- Forge & External Harnesses ----
+        async def _forge_create_mcp(a: dict[str, Any]) -> dict[str, Any]:
+            return await asyncio.to_thread(
+                st.forge.create_mcp, a.get("id", ""), description=a.get("description", ""),
+                tools=a.get("tools"), code=a.get("code"), mount=bool(a.get("mount", True)))
+
+        reg("forge_create_mcp", "Scaffold, validate, register, and hot-mount a new MCP server into ./data/forge/.",
+            _schema({"id": "s", "description": "s", "tools": "a", "code": "s", "mount": "b"}, ["id"]),
+            _forge_create_mcp)
+
+        reg("forge_list", "List all forged MCP servers, CLIs, custom canvas objects, external harness slots, and hot-mounted tools.",
+            _schema({}), lambda _: st.forge.list_all())
+
+        async def _forge_register_harness(a: dict[str, Any]) -> dict[str, Any]:
+            return await asyncio.to_thread(
+                st.forge.register_harness, a.get("id", ""), name=a.get("name"), path=a.get("path"),
+                command=a.get("command"), url=a.get("url"), canvas_kind=a.get("canvas_kind"),
+                description=a.get("description"), env=a.get("env"),
+                project_canvas=bool(a.get("project_canvas", True)))
+
+        reg("forge_register_harness", "Register or configure an external harness slot (e.g. carmic-v2, assimilis-design), hot-mount its tools, and project onto World.",
+            _schema({"id": "s", "name": "s", "path": "s", "command": "as", "url": "s", "canvas_kind": "s",
+                     "description": "s", "env": "o", "project_canvas": "b"}, ["id"]),
+            _forge_register_harness)
+
 
 def _rpc_ok(req_id: Any, result: Any) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": req_id, "result": result}

@@ -82,7 +82,15 @@ class State:
         return Browser()
 
     @cached_property
+    def forge(self):
+        from core.forge import Forge
+        return Forge(self)
+
+    @cached_property
     def mcp_tools(self):
         from core.mcp_tools import ToolRegistry
-        return ToolRegistry(self)
+        reg = ToolRegistry(self)
+        self.__dict__["mcp_tools"] = reg  # make available before forge.mount_existing() touches state.mcp_tools
+        self.forge.mount_existing()
+        return reg
 
