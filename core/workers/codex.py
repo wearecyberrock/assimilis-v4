@@ -51,7 +51,7 @@ def start(task: str, *, workdir: str, model: str = "", mcp_servers: dict | None 
     elif model:
         cmd += ["-m", model]
     cmd.append(task)
-    return Proc(cmd, workdir, env), {"out_file": out_file, "local": provider}
+    return Proc(cmd, workdir, env), {"out_file": out_file, "label": f"local {provider}:{local}" if provider else ""}
 
 
 def collect(proc: Proc, ctx: dict, note: Note, model: str = "") -> WorkerResult:
@@ -65,5 +65,4 @@ def collect(proc: Proc, ctx: dict, note: Note, model: str = "") -> WorkerResult:
         return WorkerResult("", ID, model, ok=False, ms=proc.ms)
     if code != 0 and not text:
         fail(ID, err or out, "run `codex login`", "it resets on your ChatGPT plan's schedule")
-    return WorkerResult(text or out.strip()[-4000:], ID, model or ("local " + ctx["local"] if ctx["local"] else "codex (your plan)"),
-                        ms=proc.ms)
+    return WorkerResult(text or out.strip()[-4000:], ID, ctx["label"] or model or "codex (your plan)", ms=proc.ms)

@@ -20,3 +20,12 @@ Hermes is pinned as a submodule at `vendor/hermes-agent` (upstream `NousResearch
 | `ui/core/assimilis-holo-webgl.js` | `server/static/assimilis-holo-webgl.js` | none (byte-identical) |
 
 The Core's 1,200-particle swarm comes from this engine; without it `assimilis-core.js` draws only the rings.
+
+## CLI workers (adapted, 2026-12-11)
+
+| V4 file | Copied from (Elevedenbot `assimilis-3` @ ceefc82e) | Change |
+|---|---|---|
+| `core/workers/base.py` | `server/api/cli_engines.py` (`find_bin`), `server/api/cli_installer.py` (sign-in checks), `server/api/agent_runtimes.py` (`_run_cli`, `AgentUnavailable`, `USAGE_LIMIT_RE`) | one killable `Proc` per run, so a job's Stop/budget ends the CLI |
+| `core/workers/claude_code.py` | `agent_runtimes.run_claude_code` | hub/vault MCP replaced by an optional `mcp_servers` argument |
+| `core/workers/codex.py` | `agent_runtimes.run_codex`, `local_model` | pooled-OAuth fallback dropped (the job falls back to Hermes on the Brain Pool) |
+| `core/workers/antigravity.py` | `agent_runtimes.run_antigravity` | tool steps go to the job's run tree and loop guard |

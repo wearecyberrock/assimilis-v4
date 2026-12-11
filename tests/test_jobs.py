@@ -168,3 +168,32 @@ def test_a_sticky_provider_is_planned_first(router, pool):
     req = {"messages": [{"role": "user", "content": "hi"}], "tools": [{"type": "function"}]}
     assert [a.account["provider"] for a in router.plan(req, Policy())][:2] == ["openrouter", "openai"]
     assert [a.account["provider"] for a in router.plan(req, Policy(stick="openai"))][:2] == ["openai", "openrouter"]
+
+
+def test_a_role_can_hand_its_stages_to_a_cli_worker(env, role_copy, tmp_path, monkeypatch):
+    from tests.test_workers import fake
+    runner, account, learning = env
+    (role_copy / "default" / "_system" / "tools.json").write_text(json.dumps({"toolsets": None, "worker": "claude_code"}))
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "set")  # counts as signed in
+    fake(tmp_path, monkeypatch, "claude", """
+        print(json.dumps({"result": "haiku from the CLI", "is_error": False}))
+    """)
+    account("openai", Script(("ok", "pass")))
+    jid = runner.start("default", "write a haiku", background=False)
+    job = runner.get(jid)
+    w, r = nodes(job, "worker")[0], nodes(job, "reviewer")[0]
+    assert job["status"] == "done" and w["worker"] == "claude_code" and w["provider"] == "claude"
+    assert w["output"] == "haiku from the CLI" and r["provider"] == "openai"
+    assert [x for x in learning.table("default/01_work") if x["provider"] == "claude"][0]["passes"] == 1
+
+
+def test_a_missing_cli_worker_falls_back_to_hermes(env, role_copy, monkeypatch, tmp_path):
+    runner, account, _ = env
+    (role_copy / "default" / "_system" / "tools.json").write_text(json.dumps({"toolsets": None, "worker": "codex"}))
+    monkeypatch.setenv("PATH", str(tmp_path / "empty"))
+    monkeypatch.setattr("core.workers.base.Path.home", lambda: tmp_path / "nohome")
+    account("openrouter", Script(("ok", "hermes did it")))
+    account("openai", Script(("ok", "pass")))
+    job = runner.get(runner.start("default", "x", background=False))
+    w = nodes(job, "worker")[0]
+    assert job["status"] == "done" and "ran on Hermes instead" in w["fallback"] and w["provider"] == "openrouter"
