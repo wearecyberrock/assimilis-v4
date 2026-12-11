@@ -29,3 +29,10 @@ The Core's 1,200-particle swarm comes from this engine; without it `assimilis-co
 | `core/workers/claude_code.py` | `agent_runtimes.run_claude_code` | hub/vault MCP replaced by an optional `mcp_servers` argument |
 | `core/workers/codex.py` | `agent_runtimes.run_codex`, `local_model` | pooled-OAuth fallback dropped (the job falls back to Hermes on the Brain Pool) |
 | `core/workers/antigravity.py` | `agent_runtimes.run_antigravity` | tool steps go to the job's run tree and loop guard |
+
+## PC Hands (adapted, 2026-12-11)
+
+| V4 file | Copied from (Elevedenbot `assimilis-3` @ ceefc82e) | Change |
+|---|---|---|
+| `core/hands/cdp.py` | `scripts/assimilis_pc.py`: `find_browser`, `_CDPWebSocket` (verbatim, renamed `CDPWebSocket`), `_cdp_get_json`, `_close_browser`, `ensure_browser`, `_eval_js`, `_wait_ready` | profile in `data/pc/`, headless by default, Windows Explorer launch dropped |
+| `core/hands/browser.py` | link extraction from `_extract_links` | new: one locked session, fractional clicks for the canvas card, `text` for cheap agent reading |
