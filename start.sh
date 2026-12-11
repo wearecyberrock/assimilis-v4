@@ -19,7 +19,13 @@ want="$(git -C vendor/hermes-agent rev-parse HEAD 2>/dev/null || echo none)-$(ca
 
 sync_env() {
   command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/" >&2; exit 1; }
-  [ -f vendor/hermes-agent/pyproject.toml ] || git submodule update --init --depth 1 vendor/hermes-agent
+  if [ ! -f vendor/hermes-agent/pyproject.toml ]; then
+    if [ -d .git ]; then
+      git submodule update --init --depth 1 vendor/hermes-agent
+    else
+      git clone --depth 1 https://github.com/NousResearch/hermes-agent.git vendor/hermes-agent
+    fi
+  fi
   [ -x "$PY" ] || uv venv .venv --python 3.14 >&2
   # Hermes pins its own dependencies; its lockfile is the source of truth for the engine's environment.
   # edge-tts (free voices) is one of Hermes's own extras, so the voice comes from the same lockfile.

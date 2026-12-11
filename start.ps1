@@ -10,7 +10,10 @@ $want = "$hermes-" + (Get-FileHash pyproject.toml).Hash + "-" + ($extras -join "
 $have = if (Test-Path $stamp) { (Get-Content $stamp -Raw).Trim() } else { "" }
 if ($have -ne $want) {
   if (-not (Get-Command uv -ErrorAction SilentlyContinue)) { throw "uv is required: https://docs.astral.sh/uv/" }
-  if (-not (Test-Path vendor/hermes-agent/pyproject.toml)) { git submodule update --init --depth 1 vendor/hermes-agent }
+  if (-not (Test-Path vendor/hermes-agent/pyproject.toml)) {
+    if (Test-Path .git) { git submodule update --init --depth 1 vendor/hermes-agent }
+    else { git clone --depth 1 https://github.com/NousResearch/hermes-agent.git vendor/hermes-agent }
+  }
   if (-not (Test-Path $py)) { uv venv .venv --python 3.14 }
   $env:UV_PROJECT_ENVIRONMENT = (Join-Path $PWD ".venv")
   uv sync --frozen --no-dev @extras --project vendor/hermes-agent

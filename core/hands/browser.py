@@ -53,6 +53,9 @@ class Browser:
 
     def start(self, headless: bool = True) -> dict:
         with self._lock:
+            if not headless and self._ws is not None and cdp.is_headless_running(self.port):
+                self._ws.close()
+                self._ws = None
             self._conn(True, headless)
         return self.info()
 

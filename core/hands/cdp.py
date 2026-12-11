@@ -161,12 +161,6 @@ def _cdp_get_json(port: int, path: str, timeout: float = 2.0):
         return json.loads(resp.read().decode("utf-8"))
 
 
-
-def _cdp_get_json(port: int, path: str, timeout: float = 2.0):
-    with NO_PROXY_OPENER.open(f"http://127.0.0.1:{port}{path}", timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8"))
-
-
 def close_browser(port: int = DEFAULT_PORT) -> bool:
     try:
         ws_url = _cdp_get_json(port, "/json/version", timeout=1.5).get("webSocketDebuggerUrl")
@@ -191,11 +185,24 @@ def page_target(port: int = DEFAULT_PORT) -> dict | None:
     return pages[0] if pages else None
 
 
+def is_headless_running(port: int = DEFAULT_PORT) -> bool:
+    try:
+        ua = str(_cdp_get_json(port, "/json/version", timeout=1.2).get("User-Agent") or "")
+        return "HeadlessChrome" in ua
+    except (OSError, ValueError):
+        return False
+
+
 def ensure_browser(port: int = DEFAULT_PORT, *, headless: bool = True) -> dict:
-    """Connect to the running Assimilis browser on `port`, or launch one on its own profile."""
+    """Connect to the running Assimilis browser on `port`, or launch one detached on its own profile."""
+    from core.hands.win_launch import spawn_detached_browser
+
     found = page_target(port)
     if found:
-        return found
+        if not headless and is_headless_running(port):
+            close_browser(port)  # upgrade headless instance to a visible desktop window
+        else:
+            return found
     exe = find_browser()
     if not exe:
         raise RuntimeError("No Chrome, Edge or Chromium found on this machine (set ASSIMILIS_CHROMIUM).")
@@ -207,12 +214,11 @@ def ensure_browser(port: int = DEFAULT_PORT, *, headless: bool = True) -> dict:
         argv += ["--headless=new", "--no-sandbox"] if os.name != "nt" and os.geteuid() == 0 else ["--headless=new"]
     argv.append("about:blank")
     env = {k: v for k, v in os.environ.items() if k.lower() not in ("http_proxy", "https_proxy", "all_proxy")}
-    kw: dict = {"stdin": subprocess.DEVNULL, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL, "env": env}
-    if os.name == "nt":
-        kw["creationflags"] = subprocess.CREATE_NEW_PROCESS_GROUP
-    else:
-        kw["start_new_session"] = True
-    subprocess.Popen(argv, **kw)
+    if os.name != "nt":
+        for k in ("TMPDIR", "TMP", "TEMP"):
+            if k in env and (len(env[k]) > 48 or not os.path.isdir(env[k])):
+                env.pop(k, None)
+    spawn_detached_browser(argv, headless=headless, env=env)
     deadline = time.time() + 18.0
     while time.time() < deadline:
         found = page_target(port)
