@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Assimilis World</title>
+  <link rel="icon" type="image/svg+xml" href="brand/favicon.svg">
+  <link rel="stylesheet" href="brand/assimilis-tokens.css">
+  <link rel="stylesheet" href="brand/assimilis-skins.css">
+  <link rel="stylesheet" href="brand/world-base.css">
+  <link rel="stylesheet" href="brand/assimilis-graphite.css">
+  <link rel="stylesheet" href="canvas/canvas.css">
+</head>
+<body>
+  <header class="wt">
+    <a class="wt-back" href="/" title="Back to the Core">◉ Core</a>
+    <b class="wt-title">World</b>
+    <select id="addKind" aria-label="Add object"><option value="">+ Add object…</option></select>
+    <button id="provBtn" class="on" title="Show where each object came from">Provenance</button>
+    <button id="fitBtn" title="Fit every object on screen">Fit</button>
+    <button id="tidyBtn" title="Arrange objects in rows, no overlap">Tidy</button>
+    <button id="resetBtn" title="Reset view">Reset view</button>
+    <span id="zoomRead" class="wt-zoom">100%</span>
+  </header>
+  <main id="world" class="world" aria-label="World canvas"></main>
+  <script src="core/api.js"></script>
+  <script src="holo/holo-materials.js"></script>
+  <script src="holo/holo-viewer.js"></script>
+  <script src="canvas/world.js"></script>
+  <script src="canvas/teaching.js"></script>
+  <script src="canvas/objects/grid.js"></script>
+  <script src="canvas/objects/custom.js"></script>
+  <script src="canvas/objects/external.js"></script>
+  <script src="canvas/objects/browser.js"></script>
+  <script src="canvas/objects/role.js"></script>
+  <script src="canvas/objects/hologram.js"></script>
+  <script src="canvas/objects/note.js"></script>
+  <script>
+    const W = AssimilisWorld;
+    const sel = document.getElementById('addKind');
+    Object.entries(W.kinds).forEach(([k, d]) => sel.insertAdjacentHTML('beforeend', `<option value="${k}">${d.label}</option>`));
+    sel.addEventListener('change', () => { if (sel.value) W.add(sel.value); sel.value = ''; });
+    document.getElementById('provBtn').addEventListener('click', (e) => e.currentTarget.classList.toggle('on', W.toggleProvenance()));
+    document.getElementById('fitBtn').addEventListener('click', W.fit);
+    document.getElementById('tidyBtn').addEventListener('click', W.tidy);
+    document.getElementById('resetBtn').addEventListener('click', W.resetView);
+    W.mount(document.getElementById('world'));
+  </script>
+</body>
+</html>

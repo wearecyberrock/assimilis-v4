@@ -112,7 +112,28 @@ def routes(state) -> list[Route]:
                 return JSONResponse({"error": "role not found"}, 404)
         return JSONResponse({"roles": list_roles()})
 
-    return [Route("/api/world/graph", graph), Route("/api/world/main", main),
+    async def holo_specs(req: Request):
+        """Add-on holograms: data/addons/<id>/spec.json (SDF JSON specs). Saved from the viewer or built by Forge."""
+        import json as _json
+        import re as _re
+        base = paths.sub("addons")
+        if req.method == "POST":
+            b = await req.json()
+            hid = str(b.get("id", ""))
+            if not _re.fullmatch(r"[a-z0-9][a-z0-9-]{0,40}", hid) or not isinstance(b.get("spec"), dict):
+                return JSONResponse({"error": "id (a-z0-9-) and a spec object are required"}, 400)
+            (base / hid).mkdir(exist_ok=True)
+            (base / hid / "spec.json").write_text(_json.dumps(b["spec"]), "utf-8")
+            return JSONResponse({"ok": True, "id": hid}, 201)
+        out = []
+        for f in sorted(base.glob("*/spec.json")):
+            try:
+                out.append({"id": f.parent.name, "spec": _json.loads(f.read_text("utf-8"))})
+            except ValueError:
+                continue
+        return JSONResponse({"specs": out})
+
+    return [Route("/api/world/holo/specs", holo_specs, methods=["GET", "POST"]), Route("/api/world/graph", graph), Route("/api/world/main", main),
             Route("/api/world/promises", promises, methods=["GET", "POST"]),
             Route("/api/world/promises/{pid}/done", promise_done, methods=["POST"]),
             Route("/api/world/canvas", canvas), Route("/api/world/canvas/objects", add_object, methods=["POST"]),
