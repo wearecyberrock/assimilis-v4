@@ -1,4 +1,7 @@
-"""Cost ledger: every model call, per run / account / member / day. Append-only JSONL, summed on read."""
+"""Cost ledger: every model call, per run / account / member / day. Append-only JSONL, summed on read.
+
+`owner` is who owns the account that served the call; `member` is who asked (their task), so a shared account's
+spend is billed to the member who used it."""
 from __future__ import annotations
 
 import json
@@ -15,8 +18,9 @@ class Ledger:
         self._lock, self._now = threading.Lock(), now
 
     def record(self, rec: dict, run_id: str | None = None) -> None:
-        row = {"ts": self._now(), "run": run_id, "account": rec.get("account"), "provider": rec.get("provider"),
-               "owner": rec.get("owner"), "model": rec.get("model"), "tier": rec.get("tier"),
+        row = {"ts": self._now(), "run": run_id or rec.get("run"), "account": rec.get("account"), "provider": rec.get("provider"),
+               "owner": rec.get("owner"), "member": rec.get("member") or rec.get("owner"), "task": rec.get("task"),
+               "model": rec.get("model"), "tier": rec.get("tier"),
                "tokens_in": rec.get("tokens_in", 0), "tokens_out": rec.get("tokens_out", 0), "cost": rec.get("cost", 0.0)}
         with self._lock, self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")

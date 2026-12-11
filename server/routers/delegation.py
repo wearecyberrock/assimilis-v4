@@ -19,6 +19,8 @@ def routes(state) -> list[Route]:
         prompt = str(b.get("prompt", "")).strip()
         if not prompt:
             return JSONResponse({"error": "prompt required"}, 400)
+        if b.get("owner") and not state.team.get(b["owner"]):  # a run is always some team member's task
+            return JSONResponse({"error": f"unknown member {b['owner']}"}, 400)
         kw = dict(role=b.get("role", "default"), owner=b.get("owner"), toolsets=b.get("toolsets"),
                   session_id=b.get("session_id"), policy=Policy.from_dict(b.get("policy")))
         if not b.get("stream", True):

@@ -50,6 +50,11 @@ class State:
         return Gateway(self.router)
 
     @cached_property
+    def team(self):
+        from core.team.members import Team
+        return Team()
+
+    @cached_property
     def vault(self) -> Vault:
         return Vault()
 

@@ -35,6 +35,7 @@ class Policy:
     avoid_provider: str | None = None  # try other providers first (a reviewer avoids the worker's provider)
     task: str | None = None  # task type for learned routing (role/stage)
     stick: str | None = None  # provider that served this run's first call; tried first so a run keeps one model
+    run: str | None = None  # run id the ledger files each call under (set by the gateway per Hermes run)
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "Policy":

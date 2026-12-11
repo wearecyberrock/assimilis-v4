@@ -67,7 +67,9 @@ class Gateway:
     def register_run(self, policy: Policy | None) -> str:
         """Create a per-run token. Used as the API key suffix so policy rides along with Hermes's own calls."""
         token = secrets.token_hex(6)
-        self.run_policies[token] = policy or Policy()
+        policy = policy or Policy()
+        policy.run = policy.run or token  # the ledger groups this run's calls under it
+        self.run_policies[token] = policy
         self.run_meta[token] = []
         return token
 
