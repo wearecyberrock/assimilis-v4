@@ -1,7 +1,8 @@
 """Run a job: one role, one goal, one folder, one live run tree.
 
 For each stage (stages/NN_*/CONTEXT.md) in order:
-  1. a worker node runs Hermes in the job folder with only that stage's contract and inputs;
+  1. a worker node runs Hermes (or the role's CLI worker, e.g. Claude Code) in the job folder with only that stage's
+     contract and inputs;
   2. its tool calls, account, tokens and cost land on the node; `delegate*` tool calls become subagent nodes;
   3. the stage's Check runs (a script, or a reviewer on another provider) and writes check.md;
   4. a fail gets one retry with the reviewer's reason; a second fail stops the job as `blocked`.
@@ -13,8 +14,9 @@ import asyncio
 import re
 import threading
 from pathlib import Path
+from types import SimpleNamespace
 
-from core import paths
+from core import paths, workers
 from core.agent import interrupt
 from core.jobs import verify, workspace
 from core.jobs.budget import Budget, Meter
@@ -22,6 +24,7 @@ from core.jobs.tree import RunTree
 from core.roles import append_rule, load_role, parse_contract
 
 RETRIES = 1  # one fix attempt per failed check, then blocked
+CLI_VENDOR = {"claude_code": "claude", "codex": "codex", "antigravity": "antigravity"}
 
 
 class JobStopped(Exception):
@@ -56,6 +59,7 @@ class JobRunner:
             return False
         job["stop"] = reason
         interrupt(job["control"], reason)
+        workers.stop(job_id, reason)
         return True
 
     def get(self, job_id: str) -> dict | None:
@@ -157,11 +161,13 @@ class JobRunner:
             if call_id in subs:
                 tree.update(subs.pop(call_id), status="done", output=str(result)[:400])
 
-        job["control"] = {}
-        res = self.seam.run(prompt, role=job["role"], owner=job["owner"], cwd=str(ws), control=job["control"],
-                            policy_extra={"task": task},
-                            callbacks={"tool_start_callback": on_start, "tool_complete_callback": on_done})
-        tree.absorb_routes(worker, res.routes)
+        res = self._cli_work(job, spec, prompt, worker) if spec["tools"].get("worker") else None
+        if res is None:  # Hermes on the Brain Pool: the default, and the fallback when a CLI worker cannot run here
+            job["control"] = {}
+            res = self.seam.run(prompt, role=job["role"], owner=job["owner"], cwd=str(ws), control=job["control"],
+                                policy_extra={"task": task},
+                                callbacks={"tool_start_callback": on_start, "tool_complete_callback": on_done})
+            tree.absorb_routes(worker, res.routes)
         for sid in subs.values():
             tree.update(sid, status="stopped")
         if not out_file.exists() and res.text:
@@ -174,6 +180,34 @@ class JobRunner:
             tree.update(worker, status="stopped", reason=reason)
             raise JobStopped(reason)
         return out_file, worker
+
+    def _cli_work(self, job: dict, spec: dict, prompt: str, worker: str):
+        """Run the stage on the role's CLI worker (roles/<role>/_system/tools.json "worker"). None means fall back to
+        Hermes; the reason is kept on the node."""
+        tree, meter, cli = job["tree"], job["meter"], spec["tools"]["worker"]
+        prompt += "\nWrite files only inside the job folder.\n"
+
+        def note(kind, data):
+            if kind != "tool":
+                return
+            tree.tool(worker, f"t{len(tree.nodes[worker]['tools'])}", data["name"], data.get("args"))
+            reason = job["stop"] or meter.tool(data["name"], data.get("args"))
+            if reason:
+                job["stop"] = reason
+                workers.stop(job["id"], reason)
+
+        try:
+            r = workers.run(cli, prompt, workdir=str(job["ws"]), model=spec["tools"].get("worker_model", ""), note=note,
+                            key=job["id"])
+        except workers.WorkerUnavailable as e:
+            tree.update(worker, fallback=f"{e} - ran on Hermes instead")
+            return None
+        except RuntimeError as e:
+            r = workers.WorkerResult("", cli, "", ok=False, error=str(e))
+        # provider = the vendor's Brain Pool name, so the reviewer avoids the same vendor and learning stays comparable
+        tree.update(worker, worker=cli, provider=CLI_VENDOR.get(cli, cli), model=r.model, account="cli (your own plan)", ms=r.ms)
+        return SimpleNamespace(text=r.text, ok=r.ok and bool(r.text), error=r.error or (None if r.text else "empty answer"),
+                               routes=[])
 
     def _check(self, job, st, sdir: Path, out_file: Path, worker: str, snode: str, task: str) -> tuple[bool, str, str]:
         ws, tree = job["ws"], job["tree"]
