@@ -17,7 +17,7 @@ from server.auth import TokenAuth
 from server.state import State
 
 log = logging.getLogger("assimilis")
-ROUTERS = ("brain", "memory", "world", "delegation", "jobs", "workers", "voice", "team", "forge", "hes", "pc", "mcp")  # modules that exist are mounted
+ROUTERS = ("brain", "memory", "world", "delegation", "jobs", "workers", "voice", "team", "forge", "hes", "pc", "mcp", "companion")  # modules that exist are mounted
 
 
 def create_app(state: State | None = None) -> Starlette:

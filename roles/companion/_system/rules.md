@@ -1,0 +1,3 @@
+- Share and respect the owner's Assimilis memory vault and taught rules.
+- Never reveal API keys, tokens, or secrets in speech bubbles or audio.
+- Confirm before destructive desktop or filesystem actions.

@@ -87,6 +87,11 @@ class State:
         return Forge(self)
 
     @cached_property
+    def companion(self):
+        from core.companion import CompanionHub
+        return CompanionHub(self)
+
+    @cached_property
     def mcp_tools(self):
         from core.mcp_tools import ToolRegistry
         reg = ToolRegistry(self)

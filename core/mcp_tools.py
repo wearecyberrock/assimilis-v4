@@ -316,6 +316,28 @@ class ToolRegistry:
                      "description": "s", "env": "o", "project_canvas": "b"}, ["id"]),
             _forge_register_harness)
 
+        # ---- Roamies Companion ----
+        async def _comp_delegate(a: dict[str, Any]) -> dict[str, Any]:
+            return await st.companion.delegate(
+                a.get("task") or a.get("message") or "", owner=a.get("owner"), speak=bool(a.get("speak", True)),
+                remember=bool(a.get("remember", False)), toolsets=a.get("toolsets"),
+                session_id=a.get("session_id"), policy=a.get("policy"))
+
+        reg("companion_delegate", "Delegate a task or message to the Roamies Companion agent (shares Assimilis memory, Brain Pool, and Roamie voice).",
+            _schema({"task": "s", "message": "s", "owner": "s", "speak": "b", "remember": "b",
+                     "toolsets": "as", "session_id": "s", "policy": "o"}, ["task"]), _comp_delegate)
+
+        def _comp_act(a: dict[str, Any]) -> dict[str, Any]:
+            kind = str(a.get("kind") or a.get("action") or "").strip()
+            return {"ok": True, "event": st.companion.emit(kind, {k: v for k, v in a.items() if k not in ("kind", "action")})}
+
+        reg("companion_act", "Send a live action to the floating Roamies sidekick (say, think, act, follow, draw, clear_ink, mood, speak, stop).",
+            _schema({"kind": "s", "text": "s", "name": "s", "enabled": "b", "mood": "s", "speak": "b", "beats": "a"}, ["kind"]),
+            _comp_act)
+
+        reg("companion_float", "Launch the compact Always-on-Top Roamies floating desktop window.",
+            _schema({"port": "i"}), lambda a: st.companion.launch_float(a.get("port")))
+
 
 def _rpc_ok(req_id: Any, result: Any) -> dict[str, Any]:
     return {"jsonrpc": "2.0", "id": req_id, "result": result}

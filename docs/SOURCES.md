@@ -56,3 +56,14 @@ The Core's 1,200-particle swarm comes from this engine; without it `assimilis-co
 | `server/routers/voice.py` | the `/api/world/voice`, `/api/tts` and `/api/transcribe` handlers | the same request and response fields, so the copied engine works unchanged |
 
 Speech out tries Fish Audio when its key is set (`POST /api/voice/keys`, saved 0600 under `data/voice/`), then the free Edge voices, then the browser's own voice. Loop is the natural back-and-forth: after each answer has been spoken the mic opens again; speaking over Assimilis stops it.
+
+## Roamies Floating Desktop Sidekick (imported, 2026-12-11)
+
+| V4 file | Source | Change |
+|---|---|---|
+| `ui/companion/roamies/*.js`, `LICENSE`, `THIRD_PARTY_NOTICES.md` | `wearecyberrock/Roamies` (`showcase/roamies/`, GNU AGPL v3 license kept alongside) | verbatim import of the full Roamies browser runtime |
+| `ui/companion/fonts/*` | `wearecyberrock/Roamies` (`showcase/onboarding/fonts/`) | Martian Mono and Doto fonts + OFL licenses |
+| `ui/companion/companion.html` | adapted from `Elevedenbot@assimilis-3` `server/static/companion.html` + `Roamies` `desktop.html` | `?float=1` compact Always-on-Top mode, live mouse-follow drive, glowing ink draw layer, shared Assimilis Voice (`roamie` persona), shared Vault memory, SSE `/api/companion/events` |
+| `scripts/launch_companion.ps1`, `Assimilis Companion.vbs` | `Elevedenbot@assimilis-3` | updated health check to V4 `/health` and launcher to `start.ps1` |
+| `core/companion.py`, `server/routers/companion.py`, `roles/companion/` | new for V4 | first-class `companion` role sharing Vault memory, Brain Pool, Voice, MCP delegation (`companion_delegate`, `companion_act`, `companion_float`), and OpenAI-compatible Companion Door (`/api/companion/v1/*`) |
+

@@ -1,0 +1,461 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Assimilis Companion — Roamies</title>
+  <style>
+    @font-face { font-family: "Martian Mono"; src: url("/companion/fonts/martian-mono.woff2") format("woff2"); font-weight: 100 800; font-display: swap; }
+    @font-face { font-family: "Doto"; src: url("/companion/fonts/doto.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+    :root {
+      --bg: #080614; --panel: rgba(12, 8, 26, .92); --fg: #f7f3ff; --muted: #a89bc7;
+      --accent: #e61478; --teal: #78ffe2; --line: rgba(144, 81, 225, .42); --ok: #2ee59d;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #160e33 0%, #080614 70%);
+      color: var(--fg); font-family: "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      display: flex; flex-direction: column;
+    }
+    header {
+      flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 6px 10px; background: rgba(8, 6, 20, .92); border-bottom: 1px solid var(--line);
+      font-size: 11px; z-index: 40; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+    .pill { font-size: 10px; color: var(--teal); border: 1px solid rgba(120, 255, 226, .35); padding: 2px 7px; border-radius: 999px; }
+    .pill.mem { color: #ff82c4; border-color: var(--line); }
+    .actions { display: flex; gap: 4px; flex-wrap: wrap; }
+    button {
+      background: rgba(255, 255, 255, .05); color: var(--fg); border: 1px solid var(--line);
+      border-radius: 8px; padding: 4px 8px; font: inherit; font-size: 10.5px; cursor: pointer;
+      transition: all .15s ease;
+    }
+    button:hover { border-color: var(--accent); background: rgba(230, 20, 120, .18); }
+    button.on { border-color: rgba(120, 255, 226, .65); color: var(--teal); background: rgba(40, 196, 184, .18); }
+    button.primary { border-color: rgba(46, 229, 157, .55); color: #a7ffdf; background: rgba(46, 229, 157, .12); }
+    button.primary:hover { background: rgba(46, 229, 157, .24); border-color: var(--ok); }
+    #arena { position: relative; flex: 1 1 auto; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+    #stageWrap { position: relative; flex: 1 1 46%; min-height: 150px; overflow: hidden; }
+    #stage { position: fixed; left: 0; top: 0; display: block; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; z-index: 10; }
+    #stage:active { cursor: grabbing; }
+    #drawLayer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 15; }
+    body.draw-mode #drawLayer { pointer-events: auto; cursor: crosshair; }
+    #chatDock {
+      position: relative; flex: 1 1 54%; min-height: 185px; display: flex; flex-direction: column;
+      background: var(--panel); border-top: 1px solid var(--line); z-index: 25; overflow: hidden;
+    }
+    body.dock-collapsed #stageWrap { flex: 1 1 100%; }
+    body.dock-collapsed #chatDock { flex: 0 0 auto; min-height: 0; }
+    body.dock-collapsed .quickRow, body.dock-collapsed #log { display: none; }
+    body:not(.float-mode) #stageWrap { position: absolute; inset: 0; flex: none; }
+    body:not(.float-mode) #chatDock {
+      position: absolute; right: 16px; bottom: 16px; width: min(440px, calc(100vw - 32px));
+      max-height: 58vh; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, .55);
+    }
+    .quickRow {
+      display: flex; gap: 5px; padding: 5px 8px; border-bottom: 1px solid rgba(144, 81, 225, .2);
+      overflow-x: auto; background: rgba(8, 6, 20, .65);
+    }
+    .quickRow button { white-space: nowrap; font-size: 10px; padding: 3px 7px; }
+    #log {
+      flex: 1 1 auto; overflow-y: auto; padding: 9px 11px; display: flex; flex-direction: column;
+      gap: 7px; font-size: 11.5px; min-height: 75px;
+    }
+    .msg { padding: 7px 10px; border-radius: 8px; white-space: pre-wrap; line-height: 1.45; word-break: break-word; }
+    .msg.u { background: rgba(144, 81, 225, .22); border: 1px solid rgba(144, 81, 225, .45); align-self: flex-end; max-width: 90%; }
+    .msg.a { background: rgba(40, 196, 184, .11); border: 1px solid rgba(120, 255, 226, .32); align-self: flex-start; max-width: 94%; }
+    #askForm { display: flex; gap: 5px; padding: 7px; border-top: 1px solid var(--line); background: rgba(8, 6, 20, .94); align-items: center; }
+    #askInput {
+      flex: 1; background: rgba(255, 255, 255, .06); color: var(--fg); border: 1px solid var(--line);
+      border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 11.5px; outline: none;
+    }
+    #askInput:focus { border-color: var(--teal); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span class="dot"></span>
+      <span>Assimilis Companion · Roamies</span>
+      <span class="pill" id="modeBadge">Shared Memory + Voice</span>
+      <span class="pill mem" id="memBadge">Memory: …</span>
+    </div>
+    <div class="actions">
+      <button type="button" id="followBtn" class="on" title="Follow your mouse cursor">Follow</button>
+      <button type="button" id="voiceBtn" class="on" title="Speak replies with Assimilis Roamie voice">Voice</button>
+      <button type="button" id="drawBtn" title="Draw glowing Roamies ink on screen">Draw</button>
+      <button type="button" id="clearInkBtn" title="Clear drawn ink">Clear</button>
+      <button type="button" onclick="triggerAct('wave')">Wave</button>
+      <button type="button" onclick="triggerAct('hype')">Hype</button>
+      <button type="button" id="dockBtn" title="Collapse or expand chat dock">Dock</button>
+      <button type="button" class="primary" id="floatBtn" onclick="popOutDesktop()">Float</button>
+      <button type="button" onclick="window.open('/','_blank')">Core</button>
+    </div>
+  </header>
+  <main id="arena">
+    <div id="stageWrap">
+      <canvas id="stage" aria-label="Assimilis Companion Roamies canvas"></canvas>
+      <canvas id="drawLayer" aria-label="Roamies ink drawing layer"></canvas>
+    </div>
+    <section id="chatDock" aria-label="Chat with Assimilis Companion">
+      <div class="quickRow">
+        <button type="button" onclick="quickAsk('What do you remember about my preferences?')">🧠 Shared Memory</button>
+        <button type="button" onclick="quickAsk('Check my Brain Pool status and summarize it briefly.')">⚡ Brain Pool</button>
+        <button type="button" onclick="quickAsk('Create a quick note on the World canvas saying Roamies checked in.')">🖼 World Note</button>
+        <button type="button" onclick="triggerAct('celebrate')">✨ Celebrate</button>
+      </div>
+      <div id="log">
+        <div class="msg a">Roamies is online — sharing Assimilis's memory vault, Brain Pool, and Roamie voice. Move your mouse and I'll follow, boop or drag me, toggle Draw to sketch glowing teal ink, or type/speak a task.</div>
+      </div>
+      <form id="askForm">
+        <button type="button" id="micBtn" title="Speak to Roamies">🎤</button>
+        <input id="askInput" autocomplete="off" placeholder="Talk or type to Roamies (shares Assimilis memory &amp; voice)…" />
+        <button type="submit" class="primary">Send</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Full upstream Roamies browser runtime -->
+  <script src="/companion/roamies/core.js"></script>
+  <script src="/companion/roamies/markdown.js"></script>
+  <script src="/companion/roamies/sfx.js"></script>
+  <script src="/companion/roamies/voice-out.js"></script>
+  <script src="/companion/roamies/glass.js"></script>
+  <script src="/companion/roamies/agent.js"></script>
+  <script src="/companion/roamies/agent-tools.js"></script>
+  <script src="/companion/roamies/agent-cards.js"></script>
+  <script src="/companion/roamies/agent-panel.js"></script>
+  <script src="/companion/roamies/jarvis.js"></script>
+  <script src="/companion/roamies/people.js"></script>
+  <script src="/companion/roamies/10-dither.js"></script>
+  <script src="/companion/roamies/12-sidekick.js"></script>
+  <script src="/companion/roamies/ink3d.js"></script>
+  <script src="/companion/roamies/world.js"></script>
+  <script src="/companion/roamies/ink.js"></script>
+  <script src="/companion/roamies/pen.js"></script>
+  <script src="/companion/roamies/ask-bar.js"></script>
+  <!-- Shared Assimilis Voice engine -->
+  <script src="/core/assimilis-jarvis.js"></script>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(location.search);
+      const isFloat = params.get('float') === '1';
+      if (isFloat) {
+        document.body.classList.add('float-mode');
+        const fb = document.getElementById('floatBtn');
+        if (fb) fb.style.display = 'none';
+        const mb = document.getElementById('modeBadge');
+        if (mb) mb.textContent = 'Floating · Always on Top';
+      }
+
+      const canvas = document.getElementById('stage');
+      const drawCanvas = document.getElementById('drawLayer');
+      const log = document.getElementById('log');
+      const form = document.getElementById('askForm');
+      const input = document.getElementById('askInput');
+      const followBtn = document.getElementById('followBtn');
+      const voiceBtn = document.getElementById('voiceBtn');
+      const drawBtn = document.getElementById('drawBtn');
+      const clearInkBtn = document.getElementById('clearInkBtn');
+      const dockBtn = document.getElementById('dockBtn');
+      const micBtn = document.getElementById('micBtn');
+      const memBadge = document.getElementById('memBadge');
+
+      const state = { follow: true, voice: true, draw: false, busy: false, bubble: null, audio: null };
+      const tokenHeader = () => {
+        try { const t = localStorage.getItem('assimilis-token'); return t ? { Authorization: 'Bearer ' + t } : {}; }
+        catch (_) { return {}; }
+      };
+
+      // Boot full Roamies sidekick
+      window.ROAMIE_ONLY = ['sidekick'];
+      window.ROAMIE_UNIT = isFloat ? 210 : 280;
+      const R = window.Roamie;
+      let sidekick = null;
+      const updateSafe = () => {
+        if (!R || typeof R.setSafe !== 'function') return;
+        const collapsed = document.body.classList.contains('dock-collapsed');
+        const bottomPad = isFloat ? (collapsed ? 52 : Math.max(220, Math.round(window.innerHeight * 0.54))) : 0;
+        R.setSafe({ top: 44, right: 0, bottom: bottomPad, left: 0 });
+      };
+      if (R && canvas && typeof R.bootDesktop === 'function') {
+        updateSafe();
+        window.addEventListener('resize', updateSafe);
+        R.bootDesktop(canvas);
+        sidekick = (R.tiles && R.tiles[0] && R.tiles[0].creature) || null;
+      }
+
+      // Full mouse-following drive on the Roamies sidekick
+      const ptr = { x: window.innerWidth * 0.5, y: 120, active: false };
+      window.addEventListener('pointermove', (e) => {
+        ptr.x = e.clientX; ptr.y = e.clientY; ptr.active = true;
+        if (R && typeof R.ptr === 'function') R.ptr(e.clientX, e.clientY, performance.now());
+      }, { passive: true });
+
+      function applyFollow() {
+        followBtn.classList.toggle('on', state.follow);
+        if (!sidekick || !sidekick.mover) return;
+        const m = sidekick.mover;
+        if (state.follow) {
+          m.anchor = null;
+          m.drive = (dt, env) => {
+            if (!ptr.active || state.busy || state.draw) return;
+            const maxY = isFloat && !document.body.classList.contains('dock-collapsed')
+              ? Math.max(80, window.innerHeight * 0.44) : window.innerHeight - 50;
+            const tx = Math.max(44, Math.min(window.innerWidth - 44, ptr.x + 28));
+            const ty = Math.max(64, Math.min(maxY, ptr.y - 18));
+            const dx = tx - m.x, dy = ty - m.y, dist = Math.hypot(dx, dy);
+            if (dist > 6) {
+              const k = Math.min(1, dt * 4.5);
+              m.vx = (dx / Math.max(dt, 0.016)) * k * 0.35;
+              m.vy = (dy / Math.max(dt, 0.016)) * k * 0.35;
+              m.x += dx * k;
+              m.y += dy * k;
+              m.ang = Math.atan2(dy, dx);
+            } else {
+              m.vx *= 0.85; m.vy *= 0.85;
+            }
+          };
+        } else {
+          m.drive = null;
+        }
+      }
+      applyFollow();
+
+      // Glowing teal freehand ink layer (matches Roamies pen look)
+      const dctx = drawCanvas.getContext('2d');
+      let drawing = false, lastPt = null;
+      const resizeDraw = () => {
+        const r = drawCanvas.getBoundingClientRect();
+        const dpr = Math.min(2, devicePixelRatio || 1);
+        drawCanvas.width = Math.max(1, Math.round(r.width * dpr));
+        drawCanvas.height = Math.max(1, Math.round(r.height * dpr));
+        dctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      };
+      resizeDraw();
+      window.addEventListener('resize', resizeDraw);
+      drawCanvas.addEventListener('pointerdown', (e) => {
+        if (!state.draw) return;
+        drawing = true;
+        const r = drawCanvas.getBoundingClientRect();
+        lastPt = [e.clientX - r.left, e.clientY - r.top];
+      });
+      drawCanvas.addEventListener('pointermove', (e) => {
+        if (!drawing || !state.draw) return;
+        const r = drawCanvas.getBoundingClientRect();
+        const pt = [e.clientX - r.left, e.clientY - r.top];
+        dctx.save();
+        dctx.lineCap = 'round'; dctx.lineJoin = 'round';
+        dctx.strokeStyle = 'rgba(3, 39, 34, 0.65)'; dctx.lineWidth = 7;
+        dctx.beginPath(); dctx.moveTo(lastPt[0], lastPt[1]); dctx.lineTo(pt[0], pt[1]); dctx.stroke();
+        dctx.shadowColor = '#78ffe2'; dctx.shadowBlur = 10;
+        dctx.strokeStyle = '#78ffe2'; dctx.lineWidth = 3;
+        dctx.beginPath(); dctx.moveTo(lastPt[0], lastPt[1]); dctx.lineTo(pt[0], pt[1]); dctx.stroke();
+        dctx.restore();
+        lastPt = pt;
+      });
+      window.addEventListener('pointerup', () => { drawing = false; lastPt = null; });
+
+      function clearInk() {
+        dctx.clearRect(0, 0, drawCanvas.width, drawCanvas.height);
+        if (R && R.ink && typeof R.ink.clear === 'function') R.ink.clear();
+      }
+
+      // Speech bubbles on Roamies sidekick
+      function showBubble(kind, text) {
+        try {
+          if (state.bubble && typeof state.bubble.end === 'function') state.bubble.end();
+          const ag = sidekick && sidekick.agent;
+          if (!ag) return;
+          if (kind === 'think' && typeof ag.think === 'function') state.bubble = ag.think(text);
+          else if (typeof ag.say === 'function') state.bubble = ag.say(text);
+        } catch (_) {}
+      }
+
+      window.triggerAct = function (name) {
+        if (R && typeof R.triggerAct === 'function') R.triggerAct(name);
+        else if (sidekick && typeof sidekick.act === 'function') sidekick.act(name);
+        else if (sidekick && sidekick.face) sidekick.face.set(name === 'hype' || name === 'celebrate' ? 'happy' : 'curious', 1.6);
+      };
+
+      // Shared Assimilis Voice (persona="roamie": Fish Audio -> Edge TTS -> browser speechSynthesis)
+      async function speakSharedVoice(text) {
+        if (!state.voice || !text) return;
+        const clean = String(text).replace(/[*`#_~]+/g, ' ').trim().slice(0, 600);
+        if (!clean) return;
+        try {
+          if (state.audio) { state.audio.pause(); state.audio = null; }
+          const r = await fetch('/api/world/voice', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...tokenHeader() },
+            body: JSON.stringify({ op: 'speak', text: clean, persona: 'roamie' }),
+          });
+          if (r.ok) {
+            const d = await r.json();
+            if (d.audio_b64) {
+              const a = new Audio('data:' + (d.mime || 'audio/mpeg') + ';base64,' + d.audio_b64);
+              state.audio = a;
+              a.play().catch(() => {});
+              return;
+            }
+          }
+        } catch (_) {}
+        if ('speechSynthesis' in window) {
+          try {
+            window.speechSynthesis.cancel();
+            const u = new SpeechSynthesisUtterance(clean);
+            window.speechSynthesis.speak(u);
+          } catch (_) {}
+        }
+      }
+
+      function addMsg(cls, txt) {
+        const d = document.createElement('div');
+        d.className = 'msg ' + cls;
+        d.textContent = txt;
+        log.appendChild(d);
+        log.scrollTop = log.scrollHeight;
+        return d;
+      }
+
+      async function refreshState() {
+        try {
+          const r = await fetch('/api/companion/state', { headers: tokenHeader() });
+          if (r.ok) {
+            const d = await r.json();
+            memBadge.textContent = 'Memory: ' + (d.memory_facts ?? 0) + ' facts';
+          }
+        } catch (_) {}
+      }
+      refreshState();
+
+      window.popOutDesktop = async function () {
+        try {
+          const r = await fetch('/api/companion/float', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', ...tokenHeader() }, body: '{}',
+          });
+          const d = await r.json().catch(() => ({}));
+          addMsg('a', d.ok ? 'Launched floating Always-on-Top Roamies on your desktop.' : ('Could not float: ' + (d.error || 'run Assimilis Companion.vbs')));
+        } catch (_) {
+          addMsg('a', 'Run Assimilis Companion.vbs to launch the Always-on-Top desktop window.');
+        }
+      };
+
+      async function sendTask(text) {
+        if (!text) return;
+        state.busy = true;
+        addMsg('u', text);
+        const pending = addMsg('a', 'Thinking with Assimilis Brain Pool & Vault…');
+        showBubble('think', text.slice(0, 80));
+        window.triggerAct('wave');
+        try {
+          const r = await fetch('/api/companion/delegate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', ...tokenHeader() },
+            body: JSON.stringify({ task: text, speak: state.voice }),
+          });
+          const d = await r.json().catch(() => ({}));
+          const reply = d.text || d.error || 'Done.';
+          pending.textContent = reply;
+          showBubble('say', reply.slice(0, 220));
+          window.triggerAct(d.ok === false ? 'shrug' : 'hype');
+          if (state.voice) speakSharedVoice(reply);
+          refreshState();
+        } catch (err) {
+          pending.textContent = 'Error: ' + err.message;
+        } finally {
+          state.busy = false;
+        }
+      }
+
+      window.quickAsk = (text) => sendTask(text);
+      form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const text = input.value.trim();
+        input.value = '';
+        await sendTask(text);
+      });
+
+      followBtn.addEventListener('click', () => {
+        state.follow = !state.follow;
+        applyFollow();
+      });
+      voiceBtn.addEventListener('click', () => {
+        state.voice = !state.voice;
+        voiceBtn.classList.toggle('on', state.voice);
+      });
+      drawBtn.addEventListener('click', () => {
+        state.draw = !state.draw;
+        drawBtn.classList.toggle('on', state.draw);
+        document.body.classList.toggle('draw-mode', state.draw);
+      });
+      clearInkBtn.addEventListener('click', clearInk);
+      dockBtn.addEventListener('click', () => {
+        document.body.classList.toggle('dock-collapsed');
+        dockBtn.classList.toggle('on', document.body.classList.contains('dock-collapsed'));
+        updateSafe();
+      });
+
+      // Voice input (Web Speech API)
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null;
+      micBtn.addEventListener('click', () => {
+        if (!SR) { addMsg('a', 'Browser speech recognition unavailable; type your message instead.'); return; }
+        if (rec) { rec.stop(); rec = null; micBtn.classList.remove('on'); return; }
+        rec = new SR();
+        rec.lang = 'en-US';
+        rec.interimResults = false;
+        micBtn.classList.add('on');
+        rec.onresult = (ev) => {
+          const text = ev.results?.[0]?.[0]?.transcript || '';
+          if (text) sendTask(text);
+        };
+        rec.onend = () => { rec = null; micBtn.classList.remove('on'); };
+        rec.onerror = () => { rec = null; micBtn.classList.remove('on'); };
+        rec.start();
+      });
+
+      // Live SSE stream from Assimilis (receives delegated tasks, speech, mouse-follow toggles, ink beats)
+      let es = null;
+      function connectEvents() {
+        if (es) es.close();
+        es = new EventSource('/api/companion/events');
+        es.addEventListener('say', (ev) => {
+          try {
+            const d = JSON.parse(ev.data).payload || {};
+            if (d.text && !state.busy) {
+              addMsg('a', d.text);
+              showBubble('say', d.text.slice(0, 220));
+              if (d.speak !== false && state.voice) speakSharedVoice(d.text);
+            }
+          } catch (_) {}
+        });
+        es.addEventListener('think', (ev) => {
+          try { const d = JSON.parse(ev.data).payload || {}; if (d.text) showBubble('think', d.text); } catch (_) {}
+        });
+        es.addEventListener('act', (ev) => {
+          try { const d = JSON.parse(ev.data).payload || {}; if (d.name) window.triggerAct(d.name); } catch (_) {}
+        });
+        es.addEventListener('follow', (ev) => {
+          try { const d = JSON.parse(ev.data).payload || {}; if (typeof d.enabled === 'boolean') { state.follow = d.enabled; applyFollow(); } } catch (_) {}
+        });
+        es.addEventListener('clear_ink', () => clearInk());
+        es.addEventListener('draw', (ev) => {
+          try {
+            const d = JSON.parse(ev.data).payload || {};
+            if (R && R.ink && typeof R.ink.play === 'function' && Array.isArray(d.beats)) R.ink.play(d.beats);
+          } catch (_) {}
+        });
+        es.addEventListener('speak', (ev) => {
+          try { const d = JSON.parse(ev.data).payload || {}; if (d.text) speakSharedVoice(d.text); } catch (_) {}
+        });
+      }
+      connectEvents();
+    })();
+  </script>
+</body>
+</html>
