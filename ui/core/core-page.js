@@ -56,9 +56,21 @@
       onPick: pick, onView: chrome,
     });
     Hud.attach(document.getElementById('awCoreThread'), 'core-thread');
+    dockComms(document.getElementById('awCoreThread'));
     wire();
     themeMarks();
     window.addEventListener('resize', anchors);
+  }
+
+  /* With no saved layout, Comms docks bottom-right (as the owner keeps it) so the orb stays clear. Dragging or Reset HUD work as before. */
+  function dockComms(el) {
+    let saved = {};
+    try { saved = (JSON.parse(localStorage.getItem('assimilis-core-hud-v1') || '{}') || {})['core-thread'] || {}; } catch (_) { /* private mode */ }
+    if (!el || saved.left != null || root.innerWidth < 900) return;
+    const w = Math.min(420, root.innerWidth * 0.32), h = Math.min(330, root.innerHeight * 0.46);
+    el.classList.add('hud-moved');
+    Object.assign(el.style, { position: 'fixed', right: 'auto', bottom: 'auto', transformOrigin: 'top left', width: w + 'px', height: h + 'px',
+      left: (root.innerWidth - w - 18) + 'px', top: (root.innerHeight - h - 16) + 'px' });
   }
 
   function wire() {

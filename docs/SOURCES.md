@@ -11,3 +11,12 @@ no donor file is copied wholesale.
 | `core/brain_pool/pool.py` strategies | donor `server/api/oauth_pool.py` (`round_robin`, `least_used`, `fill_first`, account-qualified refs) |
 
 Hermes is pinned as a submodule at `vendor/hermes-agent` (upstream `NousResearch/hermes-agent`).
+
+## Core particle engine (copied verbatim, 2026-12-11)
+
+| V4 file | Copied from (Elevedenbot `assimilis-3` @ ceefc82e) | Change |
+|---|---|---|
+| `ui/core/assimilis-holo-engine.js` | `server/static/assimilis-holo-engine.js` | none (byte-identical) |
+| `ui/core/assimilis-holo-webgl.js` | `server/static/assimilis-holo-webgl.js` | none (byte-identical) |
+
+The Core's 1,200-particle swarm comes from this engine; without it `assimilis-core.js` draws only the rings.
