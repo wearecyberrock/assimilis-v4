@@ -153,7 +153,8 @@ class Router:
                         "tier": acc["tier"], "cost": cost, "tokens_in": u.get("prompt_tokens", 0),
                         "tokens_out": u.get("completion_tokens", 0), "failovers": failures,
                         "ms": round((time.monotonic() - t0) * 1000), "task": policy.task,
-                        "member": policy.requester, "run": policy.run}  # who asked, for the ledger
+                        "member": policy.requester, "run": policy.run,  # who asked, for the ledger
+                        "saved_tokens": policy.saved_tokens, "nudged": bool(policy.nudge)}
                 if self.learning is not None:
                     self.learning.record_call(policy.task, meta)
                 self._emit({"ok": True, **meta})

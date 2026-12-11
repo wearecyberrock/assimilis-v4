@@ -20,6 +20,7 @@ from starlette.routing import Route
 from core import paths
 from core.brain_pool.errors import AllProvidersFailed
 from core.brain_pool.pool import Policy
+from core.tpu_mpu.slim import slim
 from core.brain_pool.router import Router
 
 LOOPBACK = {"127.0.0.1", "::1", "localhost", "testclient"}
@@ -105,6 +106,12 @@ class Gateway:
         policy = self.run_policies.get(token or "") or Policy.from_dict(
             json.loads(req.headers["x-assimilis-policy"]) if "x-assimilis-policy" in req.headers else None)
         want_stream = bool(body.get("stream"))
+        tpu = self.router.config.get("tpu") or {}
+        slimmed = None
+        if tpu.get("slim", True):  # TPU: cheaper prompts and loop nudges before routing
+            slimmed = slim(body["messages"], tpu.get("keep_recent", 6), tpu.get("max_tool_chars", 1500), tpu.get("loop_repeat", 3))
+            body = {**body, "messages": slimmed.messages}
+            policy.saved_tokens, policy.nudge = slimmed.saved_tokens, slimmed.nudge
         try:
             resp, meta = await self.router.complete(body, policy)
         except AllProvidersFailed as e:

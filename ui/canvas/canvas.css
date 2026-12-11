@@ -211,3 +211,13 @@ body.world-page[data-theme="graphite"] .world::before, body.world-page[data-them
 .rt-why { margin: 2px 0; color: var(--muted-h); font-size: 10.5px; }
 .rt-tools { padding-left: 14px !important; border: 0 !important; font: 10px/1.5 var(--mono); color: var(--muted-h); list-style: disc !important; }
 .rt-empty { padding: 18px 10px; color: var(--muted-h); text-align: center; }
+
+/* Spend (ledger) object */
+.lg-bar { display: flex; gap: 4px; margin: 2px 4px 6px; }
+.lg-by.on { border-color: var(--core-glow); box-shadow: 0 0 8px color-mix(in srgb, var(--core-glow) 40%, transparent); }
+.lg-sum { font-size: 12px; opacity: 0.85; margin: 0 4px 6px; }
+.lg-tab { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.lg-tab th, .lg-tab td { padding: 3px 6px; text-align: right; border-bottom: 1px solid rgba(255, 255, 255, 0.08); }
+.lg-tab th:first-child, .lg-tab td:first-child { text-align: left; max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lg-nudge { opacity: 0.7; }
+.lg-empty { text-align: center !important; opacity: 0.6; }

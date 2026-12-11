@@ -36,6 +36,8 @@ class Policy:
     task: str | None = None  # task type for learned routing (role/stage)
     stick: str | None = None  # provider that served this run's first call; tried first so a run keeps one model
     run: str | None = None  # run id the ledger files each call under (set by the gateway per Hermes run)
+    saved_tokens: int = 0  # TPU: tokens the gateway trimmed from this call's prompt (for the ledger)
+    nudge: str | None = None  # TPU: loop note the gateway added to this call, if any
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "Policy":

@@ -52,12 +52,15 @@ def routes(state) -> list[Route]:
         rows = [r for r in state.ledger.rows(since) if not q.get("member") or r.get("member") == q["member"]]
         groups: dict[str, dict] = {}
         for r in rows:
-            g = groups.setdefault(str(r.get(by)), {"calls": 0, "tokens": 0, "cost": 0.0})
+            g = groups.setdefault(str(r.get(by)), {"calls": 0, "tokens": 0, "cost": 0.0, "saved": 0, "nudges": 0})
             g["calls"] += 1
+            g["saved"] += r.get("saved", 0)  # TPU: prompt tokens trimmed before the call
+            g["nudges"] += 1 if r.get("nudged") else 0
             g["tokens"] += r["tokens_in"] + r["tokens_out"]
             g["cost"] = round(g["cost"] + r["cost"], 6)
         return JSONResponse({"since": since, "by": by, "calls": len(rows), "tokens": sum(g["tokens"] for g in groups.values()),
-                             "cost": round(sum(g["cost"] for g in groups.values()), 6), "groups": groups})
+                             "cost": round(sum(g["cost"] for g in groups.values()), 6),
+                             "saved": sum(g["saved"] for g in groups.values()), "groups": groups})
 
     async def runs(req: Request):
         limit = max(1, min(200, int(req.query_params.get("limit", 20))))

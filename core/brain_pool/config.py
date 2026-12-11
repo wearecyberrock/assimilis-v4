@@ -18,6 +18,8 @@ DEFAULT = {
     },
     "adapters": {"openai_compat": True, "oauth_codex": True, "oauth_claude": True, "oauth_antigravity": True},
     "timeout_seconds": 120,
+    # TPU (core/tpu_mpu/slim.py): trim old tool output and nudge looping runs before each call
+    "tpu": {"slim": True, "keep_recent": 6, "max_tool_chars": 1500, "loop_repeat": 3},
 }
 
 

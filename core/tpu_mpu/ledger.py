@@ -21,7 +21,8 @@ class Ledger:
         row = {"ts": self._now(), "run": run_id or rec.get("run"), "account": rec.get("account"), "provider": rec.get("provider"),
                "owner": rec.get("owner"), "member": rec.get("member") or rec.get("owner"), "task": rec.get("task"),
                "model": rec.get("model"), "tier": rec.get("tier"),
-               "tokens_in": rec.get("tokens_in", 0), "tokens_out": rec.get("tokens_out", 0), "cost": rec.get("cost", 0.0)}
+               "tokens_in": rec.get("tokens_in", 0), "tokens_out": rec.get("tokens_out", 0), "cost": rec.get("cost", 0.0),
+               "saved": rec.get("saved_tokens", 0), "nudged": bool(rec.get("nudged"))}
         with self._lock, self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(row) + "\n")
 
