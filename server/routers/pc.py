@@ -26,13 +26,8 @@ def enabled() -> bool:
 
 
 def routes(state) -> list[Route]:
-    holder: dict = {}
-
     def browser():
-        if "b" not in holder:
-            from core.hands.browser import Browser
-            holder["b"] = Browser()
-        return holder["b"]
+        return state.browser
 
     def off():
         return JSONResponse({"error": "PC Hands (browser) is switched off"}, 403)

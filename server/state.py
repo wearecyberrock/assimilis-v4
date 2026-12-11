@@ -75,3 +75,14 @@ class State:
     @cached_property
     def teacher(self) -> Teacher:
         return Teacher(self.canvas, self.vault, runner=lambda prompt, **kw: self.seam.run(prompt, **kw))
+
+    @cached_property
+    def browser(self):
+        from core.hands.browser import Browser
+        return Browser()
+
+    @cached_property
+    def mcp_tools(self):
+        from core.mcp_tools import ToolRegistry
+        return ToolRegistry(self)
+

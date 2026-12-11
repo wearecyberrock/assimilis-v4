@@ -52,3 +52,61 @@ tests/                  pytest; provider stand-in servers speak the real wire fo
 Real OAuth accounts are not available in CI, so the OAuth adapters are tested against stand-in servers that speak the
 Codex Responses API, the Anthropic Messages API and the `agy` stream-json protocol. They have **not** been run against
 the live services; see `docs/SOURCES.md` for what each adapter was derived from.
+
+## MCP Server & CLI
+
+Assimilis exposes its World canvas, Hermes engine, Brain Pool, memory vault, jobs, and PC Hands over both:
+- **stdio MCP** (`./start.sh --mcp` / `start.bat --mcp` / `python cli.py --mcp` / `python mcp/server.py`)
+- **HTTP JSON-RPC MCP** (`POST http://127.0.0.1:8780/mcp`)
+- **CLI** (`./start.sh --cli tools`, `./start.sh --cli memory-recall --query "..."`)
+
+Set `ASSIMILIS_URL=http://127.0.0.1:8780` on the stdio server if you want it to proxy calls to an already-running Assimilis server (otherwise it reads and writes `./data` directly).
+
+### Antigravity (`~/.gemini/antigravity/mcp_config.json`)
+
+```json
+{
+  "mcpServers": {
+    "assimilis": {
+      "command": "/path/to/assimilis-v4/.venv/bin/python",
+      "args": ["/path/to/assimilis-v4/mcp/server.py"],
+      "env": {
+        "ASSIMILIS_URL": "http://127.0.0.1:8780"
+      }
+    }
+  }
+}
+```
+
+### Codex (`~/.codex/config.toml`)
+
+```toml
+[mcp_servers.assimilis]
+command = "/path/to/assimilis-v4/.venv/bin/python"
+args = ["/path/to/assimilis-v4/mcp/server.py"]
+
+[mcp_servers.assimilis.env]
+ASSIMILIS_URL = "http://127.0.0.1:8780"
+```
+
+### Claude Code (CLI or `.mcp.json`)
+
+```bash
+# stdio transport
+claude mcp add assimilis -- /path/to/assimilis-v4/.venv/bin/python /path/to/assimilis-v4/mcp/server.py
+
+# or HTTP JSON-RPC transport (while Assimilis server is running)
+claude mcp add --transport http assimilis http://127.0.0.1:8780/mcp
+```
+
+```json
+{
+  "mcpServers": {
+    "assimilis": {
+      "command": "/path/to/assimilis-v4/.venv/bin/python",
+      "args": ["/path/to/assimilis-v4/mcp/server.py"]
+    }
+  }
+}
+```
+

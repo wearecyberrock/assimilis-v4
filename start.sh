@@ -6,8 +6,15 @@ cd "$(dirname "$0")"
 PY=.venv/bin/python
 STAMP=".venv/.assimilis-stamp"
 EXTRAS="--extra edge-tts"
-for a in "$@"; do [ "$a" = "--voice" ] && EXTRAS="$EXTRAS --extra voice"; done
-set -- $(for a in "$@"; do [ "$a" = "--voice" ] || printf '%s ' "$a"; done)
+ARGS=()
+for a in "$@"; do
+  if [ "$a" = "--voice" ]; then
+    EXTRAS="$EXTRAS --extra voice"
+  else
+    ARGS+=("$a")
+  fi
+done
+set -- "${ARGS[@]}"
 want="$(git -C vendor/hermes-agent rev-parse HEAD 2>/dev/null || echo none)-$(cat pyproject.toml | cksum | cut -d' ' -f1)-$EXTRAS"
 
 sync_env() {
@@ -25,7 +32,7 @@ sync_env() {
 mkdir -p data
 case "${1:-}" in
   --sync-only) echo "environment ready" ;;
-  --mcp) shift; exec "$PY" -m mcp.server "$@" ;;
-  --cli) shift; exec "$PY" -m cli "$@" ;;
+  --mcp) shift; exec "$PY" mcp/server.py "$@" ;;
+  --cli) shift; exec "$PY" cli.py "$@" ;;
   *) echo "Assimilis: http://127.0.0.1:${ASSIMILIS_PORT:-8780}/"; exec "$PY" -m server.app "$@" ;;
 esac

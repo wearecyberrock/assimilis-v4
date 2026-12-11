@@ -22,16 +22,32 @@ DEFAULT_SIZE = {"grid": (720, 520), "browser": (640, 440), "role": (420, 380), "
 class Canvas:
     def __init__(self, path: Path | None = None, name: str = "default"):
         self.path = Path(path) if path else paths.sub("canvas") / f"{name}.json"
+        self._name = name
         self._lock = threading.RLock()
+        self._mtime = -1
+        self.doc = {"name": name, "objects": {}, "view": {"x": 0, "y": 0, "zoom": 1}}
+        self._sync()
+
+    def _sync(self) -> None:
         try:
-            self.doc = json.loads(self.path.read_text("utf-8"))
-        except (OSError, ValueError):
-            self.doc = {"name": name, "objects": {}, "view": {"x": 0, "y": 0, "zoom": 1}}
+            st = self.path.stat().st_mtime_ns
+        except OSError:
+            return
+        if st != self._mtime:
+            try:
+                self.doc = json.loads(self.path.read_text("utf-8"))
+                self._mtime = st
+            except (OSError, ValueError):
+                pass
 
     def _save(self) -> None:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(self.doc), "utf-8")
         tmp.replace(self.path)
+        try:
+            self._mtime = self.path.stat().st_mtime_ns
+        except OSError:
+            pass
 
     def add(self, kind: str, *, owner: str | None = None, title: str | None = None, x: float = 0, y: float = 0,
             props: dict | None = None, provenance: list[str] | None = None, obj_id: str | None = None) -> dict:
@@ -39,6 +55,7 @@ class Canvas:
             raise ValueError(f"unknown kind '{kind}' (one of {KINDS})")
         w, h = DEFAULT_SIZE[kind]
         with self._lock:
+            self._sync()
             oid = obj_id or f"obj-{uuid.uuid4().hex[:8]}"
             obj = {"id": oid, "kind": kind, "owner": owner or paths.default_owner(), "title": title or kind.title(),
                    "x": x, "y": y, "w": w, "h": h, "props": props or {}, "provenance": provenance or [],
@@ -48,10 +65,13 @@ class Canvas:
             return obj
 
     def get(self, oid: str) -> dict | None:
-        return self.doc["objects"].get(oid)
+        with self._lock:
+            self._sync()
+            return self.doc["objects"].get(oid)
 
     def update(self, oid: str, **fields) -> dict:
         with self._lock:
+            self._sync()
             obj = self.doc["objects"][oid]
             for k in ("title", "x", "y", "w", "h", "provenance"):
                 if k in fields:
@@ -64,15 +84,19 @@ class Canvas:
 
     def remove(self, oid: str) -> bool:
         with self._lock:
+            self._sync()
             gone = self.doc["objects"].pop(oid, None) is not None
             self._save()
             return gone
 
     def objects(self, owner: str | None = None) -> list[dict]:
-        return [o for o in self.doc["objects"].values() if owner is None or o["owner"] == owner]
+        with self._lock:
+            self._sync()
+            return [o for o in self.doc["objects"].values() if owner is None or o["owner"] == owner]
 
     def set_view(self, x: float, y: float, zoom: float) -> None:
         with self._lock:
+            self._sync()
             self.doc["view"] = {"x": x, "y": y, "zoom": max(0.1, min(4.0, zoom))}
             self._save()
 

@@ -5,6 +5,9 @@ description = "Assimilis V4 — the owner's own main agent: Hermes engine + Brai
 requires-python = ">=3.13"
 dependencies = ["starlette>=1.0", "uvicorn>=0.30", "httpx>=0.28", "pyyaml>=6"]
 
+[project.scripts]
+assimilis = "cli:main"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 asyncio_mode = "auto"
