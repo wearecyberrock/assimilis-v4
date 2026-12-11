@@ -1,0 +1,9 @@
+/* Native controls follow the page's theme (owner, 2026-11-21: "some agent list or dropdown you can't see the text").
+   Without this a browser on Windows drew a dark page's drop-down list white, with the page's light text on it, and
+   the greyed entries (models another agent runs) were nearly invisible. Loaded by every page with a data-theme. */
+:root, :root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+select option, select optgroup { background-color: Canvas; color: CanvasText; }
+select optgroup { font-weight: 700; font-style: normal; }
+select option { font-weight: 400; }
+select option:disabled { color: GrayText; }

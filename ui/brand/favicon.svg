@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Assimilis">
+  <g fill="#3d8c6e" stroke="#3d8c6e" stroke-linecap="round" stroke-linejoin="round" fill-opacity="1">
+    <circle cx="62" cy="61" r="12.5" stroke="none"/>
+    <path fill="none" stroke-width="10.5" d="M 60 55 C 58 43, 50 31, 56 18 C 59 12, 67 11, 71 15"/>
+    <path fill="none" stroke-width="10.5" d="M 65 56 C 75 45, 86 46, 96 42 C 106 38, 102 22, 111 19 C 115 18, 118 20, 119 23"/>
+    <path fill="none" stroke-width="10.5" d="M 67 62 C 80 62, 91 65, 93 77 C 95 88, 105 91, 110 83"/>
+    <path fill="none" stroke-width="10.5" d="M 62 67 C 66 79, 80 86, 77 99 C 74 109, 64 114, 71 119"/>
+    <path fill="none" stroke-width="10.5" d="M 56 66 C 46 74, 43 85, 45 96 C 47 105, 38 110, 30 104"/>
+    <path fill="none" stroke-width="10.5" d="M 54 60 C 42 59, 36 66, 29 73 C 22 79, 13 75, 13 67"/>
+    <path fill="none" stroke-width="10.5" d="M 56 54 C 45 48, 30 51, 29 37 C 28 24, 24 19, 15 21"/>
+  </g>
+</svg>

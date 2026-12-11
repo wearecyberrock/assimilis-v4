@@ -80,7 +80,8 @@ class HermesSeam:
     def run(self, prompt: str, *, role: str = "default", policy: Policy | None = None, owner: str | None = None,
             toolsets: list[str] | None = None, model: str = "auto", session_id: str | None = None,
             cwd: str | None = None, max_iterations: int = 30, history: list[dict] | None = None,
-            on_event: Callable[[str, dict], None] | None = None) -> RunResult:
+            on_event: Callable[[str, dict], None] | None = None,
+            callbacks: dict[str, Callable[..., Any]] | None = None) -> RunResult:
         owner = owner or paths.default_owner()
         spec = load_role(role)
         policy = policy or Policy(requester=owner)
@@ -100,7 +101,8 @@ class HermesSeam:
                             quiet_mode=True, skip_context_files=True, platform="api_server", session_id=sid,
                             ephemeral_system_prompt=self.system_prompt(spec, prompt, owner),
                             enabled_toolsets=toolsets if toolsets is not None else spec["toolsets"],
-                            max_iterations=max_iterations, event_callback=on_event, **kwargs)
+                            max_iterations=max_iterations, event_callback=on_event,
+                            **(callbacks or {}), **kwargs)
             out = agent.run_conversation(prompt, conversation_history=history) if history else agent.run_conversation(prompt)
             text = (out.get("final_response") if isinstance(out, dict) else str(out)) or ""
             failed = bool(isinstance(out, dict) and out.get("failed"))

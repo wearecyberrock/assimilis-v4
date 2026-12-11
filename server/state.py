@@ -7,7 +7,11 @@ from functools import cached_property
 from core.brain_pool.gateway import Gateway
 from core.brain_pool.pool import AccountPool
 from core.brain_pool.router import Router
+from core.canvas import Canvas
+from core.memory.promises import Promises
 from core.memory.vault import Vault
+from core.teaching import Teacher
+from core.tpu_mpu.ledger import Ledger
 
 
 class State:
@@ -20,8 +24,14 @@ class State:
         return AccountPool()
 
     @cached_property
+    def ledger(self) -> Ledger:
+        return Ledger()
+
+    @cached_property
     def router(self) -> Router:
-        return Router(self.pool)
+        r = Router(self.pool)
+        r.listeners.append(lambda rec: self.ledger.record(rec) if rec.get("ok") else None)
+        return r
 
     @cached_property
     def gateway(self) -> Gateway:
@@ -35,3 +45,15 @@ class State:
     def seam(self):
         from core.agent import HermesSeam  # imports lazily; Hermes itself loads on first run
         return HermesSeam(self.gateway, gateway_url=f"{self.base_url}/brain" if self.base_url else None, vault=self.vault)
+
+    @cached_property
+    def promises(self) -> Promises:
+        return Promises()
+
+    @cached_property
+    def canvas(self) -> Canvas:
+        return Canvas()
+
+    @cached_property
+    def teacher(self) -> Teacher:
+        return Teacher(self.canvas, self.vault, runner=lambda prompt, **kw: self.seam.run(prompt, **kw))

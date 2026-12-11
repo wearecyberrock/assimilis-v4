@@ -1,0 +1,154 @@
+/* Assimilis shared components (DAOP 8.2; docs/DESIGN-SYSTEM.md, Components).
+   Built once and used by every web page and the desktop's pages. Every value is a design token
+   (brand/assimilis-tokens.css, loaded first). The only colour written here is black, to darken a filled button on
+   hover so its white label stays above AA. The gallery is static/design-system.html.
+
+   Buttons    .as-btn, with .primary, .danger, .ghost, .sm; works on <button> and <a>
+   Fields     .as-input on <input>, <select> and <textarea>; .as-field wraps a label and its field
+   Options    .as-option: a card around a radio or checkbox, outlined when chosen
+   Surfaces   .as-card, .as-list (rows in cards), .as-header (a page's top bar)
+   Messages   .as-note (.ok, .warn, .danger), .as-chip (.ok, .warn, .danger), .as-toast
+   States     .as-empty (nothing here yet), .as-loading (the eye assembling)
+   Data       .as-table, .as-code
+   Dialogs    .as-modal inside .as-backdrop
+   Text       .as-page, .as-muted, .as-kbd                                                                  */
+
+.as-page {
+  margin: 0;
+  background: var(--as-bg);
+  color: var(--as-text);
+  font: var(--as-size-md)/var(--as-leading-base) var(--as-font-sans);
+  color-scheme: dark;
+}
+:root[data-theme="light"] .as-page { color-scheme: light; }
+.as-muted { color: var(--as-muted); font-size: var(--as-size-base); }
+
+/* ---- Buttons ---- */
+.as-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--as-space-2);
+  min-height: 34px; padding: var(--as-space-2) var(--as-space-4);
+  font: inherit; font-size: var(--as-size-base); font-weight: var(--as-weight-medium); line-height: 1.2;
+  color: var(--as-text); background: var(--as-panel2); border: var(--as-hairline) solid var(--as-line2);
+  border-radius: var(--as-radius-md); cursor: pointer; text-decoration: none;
+  transition: background var(--as-dur-fast) var(--as-ease-standard), border-color var(--as-dur-fast) var(--as-ease-standard);
+}
+.as-btn:hover { background: var(--as-hover); }
+.as-btn.primary { background: var(--as-accent-fill); border-color: var(--as-accent-fill); color: var(--as-on-accent); font-weight: var(--as-weight-semibold); }
+.as-btn.primary:hover { background: color-mix(in srgb, var(--as-accent-fill) 86%, black); }
+/* Red text sits on the panel colour, the pair the token file checks for AA (4.56:1 dark; panel2 would be 4.29). */
+.as-btn.danger { color: var(--as-danger); background: var(--as-panel); border-color: color-mix(in srgb, var(--as-danger) 55%, var(--as-line2)); }
+.as-btn.danger:hover { background: var(--as-panel); border-color: var(--as-danger); }
+.as-btn.ghost { background: transparent; border-color: transparent; color: var(--as-muted); }
+.as-btn.ghost:hover { background: var(--as-hover); color: var(--as-text); }
+.as-btn.sm { min-height: 28px; padding: var(--as-space-1) var(--as-space-3); font-size: var(--as-size-sm); }
+.as-btn:disabled, .as-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+/* ---- Fields ---- */
+.as-input {
+  width: 100%; box-sizing: border-box; min-height: 36px; padding: var(--as-space-2) var(--as-space-3);
+  font: inherit; font-size: var(--as-size-md); color: var(--as-text); background: var(--as-panel2);
+  border: var(--as-hairline) solid var(--as-line2); border-radius: var(--as-radius-md);
+}
+.as-input::placeholder { color: var(--as-muted); }
+.as-input[aria-invalid="true"] { border-color: var(--as-danger); }
+textarea.as-input { min-height: 72px; resize: vertical; }
+.as-field { display: flex; flex-direction: column; gap: var(--as-space-1); font-size: var(--as-size-base); color: var(--as-muted); }
+.as-field > .as-input { color: var(--as-text); }
+
+/* ---- Options ---- */
+.as-option {
+  display: flex; gap: var(--as-space-3); align-items: flex-start; padding: var(--as-space-3);
+  border: var(--as-hairline) solid var(--as-line); border-radius: var(--as-radius-md); cursor: pointer;
+  background: var(--as-panel);
+}
+.as-option input { margin-top: 3px; accent-color: var(--as-accent-fill); }
+.as-option b { display: block; color: var(--as-text); }
+.as-option span { color: var(--as-muted); font-size: var(--as-size-base); }
+.as-option:has(input:checked) { border-color: var(--as-accent-text); background: color-mix(in srgb, var(--as-accent) 8%, var(--as-panel)); }
+
+/* ---- Focus: one ring for every control, keyboard only ---- */
+.as-btn:focus-visible, .as-input:focus-visible, .as-option:has(input:focus-visible), .as-chip:focus-visible {
+  outline: 2px solid var(--as-accent-text); outline-offset: 2px;
+}
+
+/* ---- Surfaces ---- */
+.as-card {
+  background: var(--as-panel); border: var(--as-hairline) solid var(--as-line);
+  border-radius: var(--as-radius-lg); padding: var(--as-space-4); box-shadow: var(--as-shadow-card);
+}
+.as-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--as-space-2); }
+.as-list > li {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--as-space-2) var(--as-space-3);
+  padding: var(--as-space-3); background: var(--as-panel); border: var(--as-hairline) solid var(--as-line);
+  border-radius: var(--as-radius-md);
+}
+.as-header {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--as-space-3);
+  padding: var(--as-space-3) var(--as-space-4); border-bottom: var(--as-hairline) solid var(--as-line);
+  background: var(--as-bg);
+}
+.as-header h1 { font-size: var(--as-size-lg); margin: 0 auto 0 0; }
+
+/* ---- Messages ---- */
+.as-note {
+  margin: var(--as-space-3) 0; padding: var(--as-space-3); border-radius: var(--as-radius-md); font-size: var(--as-size-base);
+  --as-note-tone: var(--as-cyan);
+  background: color-mix(in srgb, var(--as-note-tone) 10%, transparent);
+  border: var(--as-hairline) solid color-mix(in srgb, var(--as-note-tone) 40%, transparent);
+}
+.as-note.ok { --as-note-tone: var(--as-ok); }
+.as-note.warn { --as-note-tone: var(--as-warn); }
+.as-note.danger { --as-note-tone: var(--as-danger); }
+.as-chip {
+  display: inline-flex; align-items: center; gap: var(--as-space-2); padding: 2px var(--as-space-3);
+  font-size: var(--as-size-sm); color: var(--as-text); background: var(--as-panel2);
+  border: var(--as-hairline) solid var(--as-line2); border-radius: var(--as-radius-pill);
+}
+.as-chip::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--as-muted); }
+.as-chip.ok::before { background: var(--as-ok); }
+.as-chip.warn::before { background: var(--as-warn); }
+.as-chip.danger::before { background: var(--as-danger); }
+.as-toast {
+  position: fixed; left: 50%; bottom: var(--as-space-6); transform: translateX(-50%); z-index: var(--as-z-toast);
+  max-width: min(480px, calc(100vw - 32px)); padding: var(--as-space-3) var(--as-space-4);
+  background: var(--as-panel2); color: var(--as-text); border: var(--as-hairline) solid var(--as-line2);
+  border-radius: var(--as-radius-md); box-shadow: var(--as-shadow-pop); font-size: var(--as-size-base);
+}
+
+/* ---- States ---- */
+.as-empty {
+  display: flex; flex-direction: column; align-items: center; gap: var(--as-space-2); text-align: center;
+  padding: var(--as-space-7) var(--as-space-4); color: var(--as-muted); font-size: var(--as-size-base);
+}
+.as-empty b { color: var(--as-text); font-size: var(--as-size-md); }
+/* The loading indicator is the eye assembling (AGENTS.md section 6): <img class="as-loading"
+   src="…/brand/assimilis-eye-loading.svg" alt="Loading">. The SVG stops moving under reduced motion. */
+.as-loading { width: 40px; height: 40px; display: block; }
+
+/* ---- Data ---- */
+.as-table { width: 100%; border-collapse: collapse; font-size: var(--as-size-base); }
+.as-table th { text-align: left; color: var(--as-muted); font-weight: var(--as-weight-medium); }
+.as-table th, .as-table td { padding: var(--as-space-2) var(--as-space-3); border-bottom: var(--as-hairline) solid var(--as-line); }
+.as-table td.num, .as-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.as-code, .as-kbd { font-family: var(--as-font-mono); font-size: var(--as-size-sm); background: var(--as-panel2); border-radius: var(--as-radius-sm); }
+.as-code { padding: 3px var(--as-space-2); overflow-wrap: anywhere; }
+.as-kbd { padding: 0 5px; border: var(--as-hairline) solid var(--as-line2); white-space: nowrap; }
+
+/* ---- Dialogs ---- */
+.as-backdrop {
+  position: fixed; inset: 0; z-index: var(--as-z-modal); display: grid; place-items: center; padding: var(--as-space-4);
+  background: color-mix(in srgb, var(--as-bg) 70%, transparent);
+}
+.as-modal {
+  width: min(440px, 100%); max-height: calc(100vh - 32px); overflow: auto;
+  background: var(--as-panel); border: var(--as-hairline) solid var(--as-line2); border-radius: var(--as-radius-lg);
+  box-shadow: var(--as-shadow-pop); padding: var(--as-space-5);
+}
+.as-modal h2 { margin: 0 0 var(--as-space-2); font-size: var(--as-size-lg); }
+.as-modal .as-actions { display: flex; justify-content: flex-end; gap: var(--as-space-2); margin-top: var(--as-space-5); }
+
+/* ---- Touch: controls are at least 44 px on a touch screen ---- */
+@media (pointer: coarse) {
+  .as-btn, .as-input { min-height: 44px; }
+  .as-btn.sm { min-height: 40px; }
+}

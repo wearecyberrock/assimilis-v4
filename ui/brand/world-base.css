@@ -1,0 +1,59 @@
+/* Design-token aliases, taken from V3 assimilis-notes.css :root. Tokens live in brand/assimilis-tokens.css. */
+:root {
+  --bg: var(--as-bg);
+  --panel: var(--as-panel);
+  --panel2: var(--as-panel2);
+  --hover: var(--as-hover);
+  --paper: var(--as-paper);
+  --paper-ink: var(--as-paper-ink);
+  --line: var(--as-line);
+  --line2: var(--as-line2);
+  --text: var(--as-text);
+  --muted: var(--as-muted);
+  --dim: var(--as-dim);
+  --accent: var(--as-accent);
+  --accent2: var(--as-accent2);
+  --on-accent: var(--as-on-accent);
+  --cyan: var(--as-cyan);
+  --ok: var(--as-ok);
+  --warn: var(--as-warn);
+  --danger: var(--as-danger);
+  --wire: var(--as-wire);
+  --grid: var(--as-grid);
+  --shadow: var(--as-shadow-pop);
+  --shadow-card: var(--as-shadow-card);
+  --radius: var(--as-radius-md);
+  --radius-sm: var(--as-radius-sm);
+  --font: var(--as-font-sans);
+  --mono: var(--as-font-mono);
+  --serif: var(--as-font-serif);
+  --fs: var(--as-size-base);
+  --accent-text: var(--as-accent-text);   /* the brand green as text: AA on every panel (DESIGN-SYSTEM.md, Contrast) */
+  --accent-fill: var(--as-accent-fill);   /* the fill behind white text on buttons: AA */
+  color-scheme: dark;
+}
+:root[data-skin] { --accent-text: var(--accent); --accent-fill: var(--accent); }
+/* The skins themselves (Settings > Theme) are in design/tokens.json and load from brand/assimilis-skins.css. */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root {
+  --ag-cyan: #08b6e8;
+  --ag-cyan-bright: #5ce5f5;
+  --ag-crimson: #e81c2e;
+  --ag-rose: #f26b9e;
+  --ag-ink: #0b0d11;
+}
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); font-size: var(--fs); }
+[hidden] { display: none !important; }
+button { font: inherit; }
+.hidden { display: none !important; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "Inter"; font-style: normal; font-weight: 100 900; font-display: swap;
+  src: url("../fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: "JetBrains Mono"; font-style: normal; font-weight: 100 800; font-display: swap;
+  src: url("../fonts/jetbrains-mono-latin-wght-normal.woff2") format("woff2"); }
