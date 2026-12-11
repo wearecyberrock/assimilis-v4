@@ -1,17 +1,22 @@
 #!/usr/bin/env bash
-# Assimilis V4 launcher. Usage: ./start.sh [--mcp] [--sync-only] [--cli ...]
+# Assimilis V4 launcher. Usage: ./start.sh [--mcp] [--sync-only] [--cli ...] [--voice]
+# --voice also installs server speech recognition (faster-whisper) for browsers without their own.
 set -euo pipefail
 cd "$(dirname "$0")"
 PY=.venv/bin/python
 STAMP=".venv/.assimilis-stamp"
-want="$(git -C vendor/hermes-agent rev-parse HEAD 2>/dev/null || echo none)-$(cat pyproject.toml | cksum | cut -d' ' -f1)"
+EXTRAS="--extra edge-tts"
+for a in "$@"; do [ "$a" = "--voice" ] && EXTRAS="$EXTRAS --extra voice"; done
+set -- $(for a in "$@"; do [ "$a" = "--voice" ] || printf '%s ' "$a"; done)
+want="$(git -C vendor/hermes-agent rev-parse HEAD 2>/dev/null || echo none)-$(cat pyproject.toml | cksum | cut -d' ' -f1)-$EXTRAS"
 
 sync_env() {
   command -v uv >/dev/null || { echo "uv is required: https://docs.astral.sh/uv/" >&2; exit 1; }
   [ -f vendor/hermes-agent/pyproject.toml ] || git submodule update --init --depth 1 vendor/hermes-agent
   [ -x "$PY" ] || uv venv .venv --python 3.14 >&2
   # Hermes pins its own dependencies; its lockfile is the source of truth for the engine's environment.
-  UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --frozen --no-dev --project vendor/hermes-agent >&2
+  # edge-tts (free voices) is one of Hermes's own extras, so the voice comes from the same lockfile.
+  UV_PROJECT_ENVIRONMENT="$PWD/.venv" uv sync --frozen --no-dev $EXTRAS --project vendor/hermes-agent >&2
   uv pip install --python "$PY" -q starlette uvicorn httpx pyyaml pytest pytest-asyncio >&2
   echo "$want" > "$STAMP"
 }

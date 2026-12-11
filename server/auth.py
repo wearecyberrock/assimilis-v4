@@ -36,6 +36,8 @@ class TokenAuth:
             if not local:
                 headers = dict(scope["headers"])
                 bearer = headers.get(b"authorization", b"").decode().removeprefix("Bearer ").strip()
+                if not bearer:  # the V3 speech engine (ui/core/assimilis-jarvis.js) carries it in its CSRF header
+                    bearer = headers.get(b"x-hermes-csrf-token", b"").decode().strip()
                 if not bearer:  # browsers: ?token= for SSE/WS
                     qs = scope.get("query_string", b"").decode()
                     bearer = dict(p.split("=", 1) for p in qs.split("&") if "=" in p).get("token", "")

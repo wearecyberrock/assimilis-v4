@@ -1,6 +1,7 @@
 """The Assimilis server. Small routers under server/routers/, each < 400 lines. Starts in well under 3 seconds."""
 from __future__ import annotations
 
+import contextlib
 import importlib
 import logging
 import os
@@ -15,7 +16,7 @@ from server.auth import TokenAuth
 from server.state import State
 
 log = logging.getLogger("assimilis")
-ROUTERS = ("brain", "memory", "world", "delegation", "jobs", "workers", "team", "forge", "hes", "pc")  # modules that exist are mounted
+ROUTERS = ("brain", "memory", "world", "delegation", "jobs", "workers", "voice", "team", "forge", "hes", "pc")  # modules that exist are mounted
 
 
 def create_app(state: State | None = None) -> Starlette:
@@ -35,8 +36,15 @@ def create_app(state: State | None = None) -> Starlette:
         routes += mod.routes(state)
         loaded.append(name)
 
+    boot = {}
+
+    @contextlib.asynccontextmanager
+    async def lifespan(_app):
+        boot["ms"] = int((time.time() - t0) * 1000)  # building the app until it serves; fixed once, not uptime
+        yield
+
     async def health(_):
-        return JSONResponse({"ok": True, "routers": loaded, "boot_ms": int((time.time() - t0) * 1000)})
+        return JSONResponse({"ok": True, "routers": loaded, "boot_ms": boot.get("ms"), "up_s": int(time.time() - t0)})
 
     routes.append(Route("/health", health))
     routes.append(Mount("/brain", app=state.gateway.app()))  # OpenAI-compatible endpoint for Hermes
@@ -44,7 +52,7 @@ def create_app(state: State | None = None) -> Starlette:
     if os.path.isdir(static):
         from starlette.staticfiles import StaticFiles
         routes.append(Mount("/", app=StaticFiles(directory=static, html=True)))
-    app = Starlette(routes=routes, middleware=[Middleware(TokenAuth)])
+    app = Starlette(routes=routes, middleware=[Middleware(TokenAuth)], lifespan=lifespan)
     app.state.assimilis = state
     return app
 

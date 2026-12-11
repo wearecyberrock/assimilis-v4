@@ -1,5 +1,6 @@
 /* Coordinate Comms: the Core's conversation panel. Streams a Hermes run over /api/hermes/run (SSE) and drives the orb:
- * thinking while it works, `reading(ids)` for the accounts and tools it touches. DOM classes match the V3 Core CSS. */
+ * thinking while it works, `reading(ids)` for the accounts and tools it touches; replyStart/replyToken/replyEnd let the
+ * voice speak the answer while it streams. DOM classes match the V3 Core CSS. */
 (function (root) {
   'use strict';
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,10 +53,11 @@
     S.msgs.push(a);
     S.busy = true; S.ctl = new AbortController();
     if (S.hooks.state) S.hooks.state('thinking');
+    if (S.hooks.replyStart) S.hooks.replyStart();
     render();
     try {
       await root.AssimilisApi.stream('/api/hermes/run', { prompt: text, session_id: sessionId, role: S.hooks.role ? S.hooks.role() : 'default' }, (ev, d) => {
-        if (ev === 'token') a.content += d.text;
+        if (ev === 'token') { a.content += d.text; if (S.hooks.replyToken) S.hooks.replyToken(d.text); }
         else if (ev === 'reasoning') a.reasoning += d.text;
         else if (ev === 'tool_start') { a.tools.push({ id: d.id, name: d.name }); if (S.hooks.reading) S.hooks.reading(['tool:' + d.name]); }
         else if (ev === 'tool_done') { const t = a.tools.find((x) => x.id === d.id); if (t) t.done = true; }
@@ -73,10 +75,11 @@
     }
     a.streaming = false; S.busy = false; S.ctl = null;
     if (S.hooks.state) S.hooks.state('idle');
+    if (S.hooks.replyEnd) S.hooks.replyEnd(a);
     if (S.hooks.refresh) S.hooks.refresh();
     render();
   }
-  function stop() { if (S.ctl) S.ctl.abort(); }
+  function stop() { if (S.ctl) S.ctl.abort(); if (S.hooks.stopped) S.hooks.stopped(); }
   function sendOrStop() {
     const input = $('coreInput');
     const typed = input && input.value.trim();

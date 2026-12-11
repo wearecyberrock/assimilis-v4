@@ -9,9 +9,9 @@ from tests.standins import Script, openai_server
 
 def test_health_and_routers_each_under_400_lines():
     import pathlib
-    c = TestClient(create_app(State()))
-    body = c.get("/health").json()
-    assert body["ok"] and "brain" in body["routers"] and body["boot_ms"] < 3000
+    with TestClient(create_app(State())) as c:  # the context runs start-up, which records boot_ms
+        body = c.get("/health").json()
+    assert body["ok"] and "brain" in body["routers"] and 0 <= body["boot_ms"] < 3000
     root = pathlib.Path(__file__).resolve().parent.parent
     for f in list((root / "server").rglob("*.py")) + list((root / "core").rglob("*.py")):
         assert len(f.read_text().splitlines()) < 400, f
@@ -49,4 +49,6 @@ def test_remote_clients_need_the_bearer_token():
     c = TC(TokenAuth(app, token="tok", require_all=True))
     assert c.get("/api/brain/status").status_code == 401
     assert c.get("/api/brain/status", headers={"authorization": "Bearer tok"}).status_code == 200
+    assert c.get("/api/brain/status", headers={"x-hermes-csrf-token": "tok"}).status_code == 200  # the speech engine's header
+    assert c.get("/api/brain/status", headers={"x-hermes-csrf-token": "nope"}).status_code == 401
     assert c.get("/health").status_code == 200

@@ -43,3 +43,15 @@ The Core's 1,200-particle swarm comes from this engine; without it `assimilis-co
 |---|---|---|
 | `core/hes/devices.py` | `organelle/hes/store.py` `pair_device`, `authenticate_device_token`, `revoke_device` | JSON store instead of SQLite; every device has an `owner` |
 | `server/routers/hes.py` | `server/api/assimilis_link.py` (paths, pairing code, lend policy, error wording, 4-turn limit) | turns run on the Brain Pool router as the device owner (not a Hermes turn): cheaper, and private accounts stay private |
+
+## Voice (adapted, 2026-12-11)
+
+| V4 file | Copied from (Elevedenbot `assimilis-3` @ ceefc82e) | Change |
+|---|---|---|
+| `ui/core/assimilis-jarvis.js` | `server/static/assimilis-jarvis.js` | none (byte-identical): the speech engine, sentence streaming, personas |
+| `ui/core/core-voice.js` | `server/static/assimilis-notes.js`: `justTalkState`, `toggleHandsFreeLoop`, `justTalkWaitAndRearm`, `startWebSpeechCapture`, `jarvisVoiceCfg`, the Core's Voice / Persona / Just Talk / Loop pills | one small module; speaks while the answer streams; server speech (faster-whisper) as the fallback recogniser |
+| `core/voice/tts.py` | `server/api/world_voice.py` (personas, Fish voice ids, `fish_key`, `fish_speak` and its model chain, `eleven_speak`), `routes.py` `_world_voice_speak` (Edge) | disk cache (a phrase said twice is synthesised once); Edge runs with a hard time limit through the HTTPS proxy |
+| `core/voice/stt.py` | `server/api/transcribe.py` | optional faster-whisper (`./start.sh --voice`) |
+| `server/routers/voice.py` | the `/api/world/voice`, `/api/tts` and `/api/transcribe` handlers | the same request and response fields, so the copied engine works unchanged |
+
+Speech out tries Fish Audio when its key is set (`POST /api/voice/keys`, saved 0600 under `data/voice/`), then the free Edge voices, then the browser's own voice. Loop is the natural back-and-forth: after each answer has been spoken the mic opens again; speaking over Assimilis stops it.

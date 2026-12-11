@@ -1,9 +1,10 @@
 /* The Core page: builds the Core layer around assimilis-core.js (the orb, unchanged from V3), feeds it real data from
  * the server, and draws the readouts frame, node cards and top bar. Layout, ids and classes match V3 so core.css
- * (extracted from V3) styles it exactly as before. Voice pills, Apps menu and business-app rings are gone by design. */
+ * (extracted from V3) styles it exactly as before. The voice pills come from core-voice.js; the Apps menu and
+ * business-app rings are gone by design. */
 (function (root) {
   'use strict';
-  const Hud = root.AssimilisCoreHud, Comms = root.AssimilisCoreComms, { api } = root.AssimilisApi;
+  const Hud = root.AssimilisCoreHud, Comms = root.AssimilisCoreComms, Voice = root.AssimilisCoreVoice, { api } = root.AssimilisApi;
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const THEMES = [['violet', 'Violet'], ['amber', 'Amber'], ['cyan', 'Cyan'], ['graphite', 'Graphite']];
   const P = { view: null, el: null, main: null, graph: null, card: '', hist: { cpu: [], ram: [], spend: [] } };
@@ -28,6 +29,7 @@
       <div class="core-top">
         <span class="core-title">Assimilis<span>Core</span></span>
         <button type="button" class="core-pill core-stop hidden" id="awCoreStopBtn" title="Stop the agent (Esc)" aria-label="Stop the agent">■ STOP</button>
+        ${Voice ? Voice.PILLS : ''}
         <button type="button" class="core-pill" data-card="__system__" title="Show System telemetry inside the Core">System</button>
         <button type="button" class="core-pill" data-card="__account__" title="Show account spend inside the Core">Account</button>
         <button type="button" class="core-pill" id="awCoreDeclutterBtn" title="Declutter open cards">Clean GUI</button>
@@ -58,6 +60,7 @@
     Hud.attach(document.getElementById('awCoreThread'), 'core-thread');
     dockComms(document.getElementById('awCoreThread'));
     wire();
+    if (Voice) Voice.mount(P.view, el);
     themeMarks();
     window.addEventListener('resize', anchors);
   }
