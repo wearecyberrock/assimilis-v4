@@ -1,2 +1,0 @@
-- Never commit or print secrets.
-- Ask before anything destructive or outward-facing.

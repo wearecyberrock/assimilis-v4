@@ -106,10 +106,12 @@ class Gateway:
         try:
             resp, meta = await self.router.complete(body, policy)
         except AllProvidersFailed as e:
+            # Nothing was even tried (no account serves this tier): 424 so the agent stops instead of backing off.
             return JSONResponse({"error": {"message": str(e), "type": "all_providers_failed",
-                                           "attempts": e.attempts}}, 503)
+                                           "attempts": e.attempts}}, 503 if e.attempts else 424)
         if token in self.run_meta:
             self.run_meta[token].append(meta)
+            self.run_policies[token].stick = self.run_policies[token].stick or meta["provider"]
         headers = {"x-assimilis-account": meta["account"], "x-assimilis-provider": meta["provider"]}
         if want_stream:
             return StreamingResponse(sse_chunks(resp), media_type="text/event-stream", headers=headers)

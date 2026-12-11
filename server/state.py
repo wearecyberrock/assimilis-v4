@@ -30,8 +30,20 @@ class State:
     @cached_property
     def router(self) -> Router:
         r = Router(self.pool)
+        r.learning = self.learning
         r.listeners.append(lambda rec: self.ledger.record(rec) if rec.get("ok") else None)
         return r
+
+    @cached_property
+    def learning(self):
+        from core.brain_pool.learning import RouteStats
+        from core import paths
+        return RouteStats(paths.sub("brain_pool") / "learning.json")
+
+    @cached_property
+    def jobs(self):
+        from core.jobs.runner import JobRunner
+        return JobRunner(self.seam, self.router, self.learning, self.vault)
 
     @cached_property
     def gateway(self) -> Gateway:

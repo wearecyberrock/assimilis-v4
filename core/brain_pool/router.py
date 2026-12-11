@@ -5,6 +5,8 @@ Failover order: 429/quota -> cool that account down -> next healthy account of t
 """
 from __future__ import annotations
 
+import time
+
 import asyncio
 import logging
 from dataclasses import dataclass
@@ -58,6 +60,7 @@ class Router:
         self.config = config or bp_config.load()
         self.adapters, self.skipped = load_adapters(self.config["adapters"])
         self.listeners: list[Callable[[dict], Any]] = []  # called with a result record after every attempt
+        self.learning = None  # RouteStats, attached by the server state
 
     # ---------- planning ----------
     def plan(self, request: dict, policy: Policy | None = None) -> list[Attempt]:
@@ -85,6 +88,14 @@ class Router:
                     continue
                 seen.add(acc["id"])
                 attempts.append(Attempt(acc, self._model_for(acc, ref)))
+        if self.learning is not None:
+            attempts = self.learning.order(policy.task, attempts)
+        if policy.stick:  # a run keeps the provider it started on while that provider works
+            attempts = [a for a in attempts if a.account["provider"] == policy.stick] + \
+                       [a for a in attempts if a.account["provider"] != policy.stick]
+        if policy.avoid_provider:  # stable: other providers first, the avoided one only as a last resort
+            attempts = [a for a in attempts if a.account["provider"] != policy.avoid_provider] + \
+                       [a for a in attempts if a.account["provider"] == policy.avoid_provider]
         return attempts
 
     def _accounts_for(self, entry: str, policy: Policy, ref: dict) -> list[dict]:
@@ -116,6 +127,7 @@ class Router:
             ctx = AdapterContext(timeout=self.config.get("timeout_seconds", 120), now=self.pool._now,
                                  save_secret=lambda s, aid=acc["id"]: self.pool.set_secret(aid, s))
             self.pool.begin(acc["id"])
+            t0 = time.monotonic()
             try:
                 resp = await adapter.complete(acc, self.pool.secret(acc["id"]), {**request, "model": at.model}, ctx)
             except RateLimited as e:
@@ -139,7 +151,10 @@ class Router:
                 cost = self.pool.record_usage(acc["id"], u.get("prompt_tokens", 0), u.get("completion_tokens", 0))
                 meta = {"account": acc["id"], "provider": acc["provider"], "owner": acc["owner"], "model": at.model,
                         "tier": acc["tier"], "cost": cost, "tokens_in": u.get("prompt_tokens", 0),
-                        "tokens_out": u.get("completion_tokens", 0), "failovers": failures}
+                        "tokens_out": u.get("completion_tokens", 0), "failovers": failures,
+                        "ms": round((time.monotonic() - t0) * 1000), "task": policy.task}
+                if self.learning is not None:
+                    self.learning.record_call(policy.task, meta)
                 self._emit({"ok": True, **meta})
                 return resp, meta
             finally:

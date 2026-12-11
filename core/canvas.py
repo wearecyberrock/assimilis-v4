@@ -14,9 +14,9 @@ from pathlib import Path
 
 from core import paths
 
-KINDS = ("grid", "custom", "external", "browser", "role", "hologram", "note")
+KINDS = ("grid", "custom", "external", "browser", "role", "hologram", "note", "runtree")
 DEFAULT_SIZE = {"grid": (720, 520), "browser": (640, 440), "role": (420, 380), "custom": (480, 360),
-                "external": (420, 300), "hologram": (460, 400), "note": (300, 200)}
+                "external": (420, 300), "hologram": (460, 400), "note": (300, 200), "runtree": (520, 440)}
 
 
 class Canvas:

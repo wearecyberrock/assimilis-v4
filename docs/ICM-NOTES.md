@@ -13,7 +13,7 @@ Paths starting `donor:` are in `/home/user/donor/a3` (the Elevedenbot `assimilis
 |---|---|
 | Donor `SKILL.md`, `references/core.md`, `references/forms.md`, `assets/templates/*` | Read in full where cited. |
 | Donor `docs/DELEGATION-AGENT-OS.md`, `server/api/delegation_board.py`, `server/api/icm_workbench.py`, `server/packs/client-delivery/`, `OPINION.md`, `AGENTS.md`, `docs/ASSIMILIS-V4-PLAN.md` | Read. Exception: `icm_workbench.py` (919 lines) I read at lines 1–140 and 625–650 only; the scaffold lines (317–357) cited below come from a `grep -n` of its text, not a full read. |
-| https://www.youtube.com/@JEVanClief and `/videos` | **Unreachable as data.** Both return HTTP 200 and the same 788-character JavaScript shell. The only channel fact visible is the page title "Jake Van Clief - YouTube". No video titles, descriptions or dates. |
+| https://www.youtube.com/@JEVanClief | A plain page fetch returned only a JavaScript shell. **Read instead through `yt-dlp`** (the route Agent-Reach uses): the channel's video list, and English auto-captions for 11 videos (section 2b). Three more were refused by YouTube ("confirm you're not a bot") and are **not read**: "Your Opinion Is the Next Programming Language", "The Ladder That Explains Every AI Failure", "The Real Skill in AI: Knowing What Not to Automate". |
 | arXiv 2603.16021 (the ICM paper), `RinDig/Interpretable-Context-Methodology`, `RinDig/icm-architect` | **Not read.** The fetch was started and interrupted before it returned. Everything about the paper below is second-hand from the donor skill. |
 | Agentsar `business/FOUNDATION.md` | **Not in the donor.** It is cited (donor `OPINION.md:4`, `docs/WINDOWS-DESKTOP-FIX-PLAN.md:5`) but lives in another repo, `wearecyberrock/agentsar`, which I have not read. |
 | "agentsar" hits in donor CSS/JS/tests | Colour comments and one pack name. No Agentsar documentation beyond the client-delivery pack. |
@@ -78,6 +78,58 @@ contract that keeps growing". Scaffold the smallest structure: "Three real stage
 what stays the same each run vs what is new (`SKILL:60-68`); validate with a "walk test" as a cold agent
 (`SKILL:107-120`). Five forms: pipeline, record library, knowledge bundle, context map, system map (`SKILL:72-78`).
 
+## 2b. What he says in his videos (confirmed from the captions)
+
+Captions are YouTube's automatic English captions, so wording is close but not exact. Quotes below are from them.
+
+- **The core claim.** Agents built on the same model and harness "are just system prompts trapped inside code". Instead,
+  "take one good model with one good harness and point it at a folder structure that has all of those judgments, those
+  prompts, those contexts inside of it." Any AI that can read files can then run it, with no code changes. — *ICM
+  Explained (Folders Over Agents) in Five Minutes*, https://www.youtube.com/watch?v=dZ8P7zevuGw
+- **The five pieces every workspace has** — *Isn't an AI Workspace Just a Folder Structure?*,
+  https://www.youtube.com/watch?v=n1qE6NU7K_4 :
+  1. **The map**: `CLAUDE.md` / `AGENTS.md` at the top, read first; "the structure is the documentation"; a table that
+     routes "by what just happened". The two files differ by one line.
+  2. **One folder per stage**, each with a short `context.md` on four headings: **input, do, output, human check**. A new
+     session "starts as a copy of a template session"; one small script makes the copy.
+  3. **The human check**: the pipeline stops and "waits for a person" where errors are cheapest to fix (his example: the
+     transcript, where names are misheard and private things show up first).
+  4. **The system folder**: everything that never changes between runs (templates, `voice.md`). The judgment is "plain
+     words in markdown".
+  5. **Small scripts** for anything "with one right answer" (his `audit.sh` flags banned phrasing; the person decides).
+- **Corrections change the file.** "When you catch yourself fixing the same thing twice, change the file that caused it,
+  and every run after picks it up." (same video)
+- **Builder plus reviewer, one folder each.** "A batch of 18 shorts got built overnight. One builder per short plus a
+  reviewer", each told "you own only this one video's folder". (same video)
+- **Its limits.** "If lots of people hit the same steps at the same time, or the work needs AIs talking back and forth in
+  real time, you want real infrastructure behind it. And that's the layer we've been building." (same video)
+- **Test it cold**: "open a brand new chat with no memory, pointed at the folder, and ask it where things go". (same video)
+- **Three layers**: the map that always loads ("the floor plan"), the per-folder context, and the workspace itself; the
+  layers let you edit every part and still automate the whole. — *Stop Building AI Agents. Use This Folder System
+  Instead.*, https://www.youtube.com/watch?v=MkN-ss2Nl10
+- **The ladder he teaches**: layer one is chatting and pasting; layer two is saved prompt chains and skills; layer three
+  links skills, prompts and models into workflows; then agents. — *You're Automating The Wrong Layer*,
+  https://www.youtube.com/watch?v=956DPSPX4wg
+- **Opinions are the program.** "The future of programming is programming opinions"; "every line of code is a decision";
+  he records design calls, then has the AI pull "the architectural design choices" from the transcript. "The software is
+  just a deployed folder." — *The Future of Programming Is Programming Opinions. Here's How I Do It With AI*,
+  https://www.youtube.com/watch?v=YETgVWRHilw
+
+**Business ideas and how he turns them into running systems:**
+- One folder with one record per client, brand, knowledge and jobs folders replaced "hundreds of agentic workflows";
+  "people are charging thousands, if not hundreds of thousands of dollars for a context layer like this"; one cohort
+  "earned me $753,000 in 3 months". — *Stop Building AI Agents. One Folder Helped Me Make $753,000 in 3 Months*,
+  https://www.youtube.com/watch?v=KLRIjQHptxo (the figure is his own claim; **unverified**).
+- "People generally will pay for three things: speed, removal of friction, or fear." — *People Pay for Three Things:
+  Speed, Friction, Fear*, https://www.youtube.com/watch?v=mckpdddy954
+- The product layer is deployment: upload a folder (a zip) so "thousands of people could access it", plus a marketplace.
+  — *Your AI Folder Works on Your Computer. How Do You Give It to 1,000 People?*, https://www.youtube.com/watch?v=FYLbILHbJgI
+  and *How Do You Share Your AI Folder With Your Whole Team? EdubaWare Is Live*, https://www.youtube.com/watch?v=CKlWmLQtst0
+  (EdubaWare opened to the public on December 10, per the second video).
+
+Read but not used above: *Do You Actually Need AI Agents?* (m7en7ugujlI) and *What Do We Build Now That AI Can Do the
+Work?* (H2bYz5kIYk4); they restate the same points.
+
 ## 3. How Assimilis V3 used ICM (confirmed, donor)
 
 - Each Delegation Board card is an ICM workspace: `AGENTS.md`, `CONTEXT.md`, `status.md` (first line `done`, `in
@@ -102,18 +154,34 @@ what stays the same each run vs what is new (`SKILL:60-68`); validate with a "wa
 
 ## 4. Not found / unverified
 
-- **Anything about Van Clief's videos, business ideas, or how he turns ideas into running systems: unverified.** The
-  channel page gave no content. The donor contains no transcript or summary of any video. I will not reconstruct it.
+- The three videos YouTube refused (section 1): **not read**.
 - **The paper's own claims, evaluation, and limits: unverified.** Only the donor skill's paraphrase is confirmed.
 - **Whether `OPINION.md`, `RULES.md`, `ROLE.md` or `tools.json` appear in his method: not found.** In the sources I
   read, the entry file is `AGENTS.md`, contracts are `CONTEXT.md`, reference material lives in `_shared/` and
   `references/`. `OPINION.md` is an Assimilis file (above).
-- "Different model verifies the worker": **not in ICM sources.** ICM says the check may be "a person, a script, or a
-  small model" (`SKILL:35`); using a different model from the worker is my own design choice.
+- "Different model verifies the worker": **not stated.** ICM says the check may be "a person, a script, or a small model"
+  (`SKILL:35`) and he runs "one builder plus a reviewer" (n1qE6NU7K_4). Making the reviewer a different model is my choice.
 - Learning routing from pass rate, cost and speed; run-tree nodes with tokens and cost; job budgets: **not in ICM
   sources.** Budgets and loop stops exist partly in V3 as `MAX_ROUNDS`/`MAX_PARALLEL` only (`delegation_board.py:29-31`).
 
-## 5. What this means for the design (inference, flagged as such)
+## 5. The design Assimilis V4 takes from this (my inference, built on the sources above)
+
+**Folders hold the judgment; Assimilis is the infrastructure layer he says ICM needs.** He names the limits himself:
+concurrency, real-time agent talk, deployment. Those are code. Everything else stays in files a person can open.
+
+| His piece | In Assimilis V4 |
+|---|---|
+| The map | `roles/<role>/AGENTS.md` (identity + route by what just happened), `CLAUDE.md` = `@AGENTS.md` |
+| One folder per stage, four headings | `roles/<role>/stages/NN_name/CONTEXT.md` with `## Input`, `## Do`, `## Output`, `## Check` |
+| A run starts as a copy of a template | a job copies the role into `data/jobs/<job>/`; `status.md` first line is the state |
+| The check | each stage writes `check.md` (`pass` or `fail: <why>`); a fail stops the job. A script check runs the script; otherwise a reviewer **on a different provider** reads the output against the contract |
+| The system folder | `roles/<role>/_system/` (`voice.md`, `rules.md`, `tools.json`) |
+| Small scripts | `roles/<role>/_scripts/`; a Check line that names a script runs it |
+| "Fix it twice, change the file" | a correction becomes a rule tied to its job and step; the same correction twice is written into that role's `_system/rules.md` |
+| Builder + reviewer, own folder each | the run tree: job → stage → worker / reviewer / subagent nodes, each with account, tokens, cost, tool calls, output and verdict |
+| (beyond ICM) | routing learns pass rate, cost and speed per task (role/stage); every job has a budget and stops on loops or overspend |
+
+## 6. Earlier reading of the brief (kept for the record)
 
 1. **The brief's `roles/<role>/{ROLE.md, OPINION.md, RULES.md, tools.json}` is not the ICM structure.** It is a sensible
    Assimilis layout and is what Phase 1 built, but it should not be called "the real ICM structure". The sources support:

@@ -1,2 +1,0 @@
-- Keep files under 400 lines.
-- Add or update a test with every behaviour change.

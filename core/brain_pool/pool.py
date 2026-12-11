@@ -32,6 +32,9 @@ class Policy:
     requester: str | None = None  # who is asking (checked against private/shared)
     strategy: str | None = None  # override pool strategy
     need_tools: bool = False  # filled by the router from the request
+    avoid_provider: str | None = None  # try other providers first (a reviewer avoids the worker's provider)
+    task: str | None = None  # task type for learned routing (role/stage)
+    stick: str | None = None  # provider that served this run's first call; tried first so a run keeps one model
 
     @classmethod
     def from_dict(cls, d: dict | None) -> "Policy":

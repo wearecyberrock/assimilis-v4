@@ -36,6 +36,20 @@ def _import_hermes():
         return AIAgent
 
 
+def interrupt(control: dict, reason: str) -> bool:
+    """Stop a running Hermes turn through Hermes's own hard-interrupt hook. Safe to call before the agent exists."""
+    control["stop"] = reason
+    agent = control.get("agent")
+    if agent is None:
+        return False
+    try:
+        from agent.interrupt_compat import request_hard_interrupt
+        return bool(request_hard_interrupt(agent, reason))
+    except Exception:  # noqa: BLE001 - an older Hermes: fall back to its interrupt flag
+        agent._interrupt_requested = True
+        return True
+
+
 @dataclass
 class RunResult:
     text: str
@@ -81,12 +95,15 @@ class HermesSeam:
             toolsets: list[str] | None = None, model: str = "auto", session_id: str | None = None,
             cwd: str | None = None, max_iterations: int = 30, history: list[dict] | None = None,
             on_event: Callable[[str, dict], None] | None = None,
-            callbacks: dict[str, Callable[..., Any]] | None = None) -> RunResult:
+            callbacks: dict[str, Callable[..., Any]] | None = None, control: dict | None = None,
+            policy_extra: dict | None = None) -> RunResult:
         owner = owner or paths.default_owner()
         spec = load_role(role)
         policy = policy or Policy(requester=owner)
         if policy.requester is None:
             policy.requester = owner
+        for k, v in (policy_extra or {}).items():  # e.g. task / avoid_provider from the job runner
+            setattr(policy, k, v)
         if policy.tier is None and spec.get("tier"):
             policy.tier = spec["tier"]
         token = self.gateway.register_run(policy)
@@ -103,6 +120,10 @@ class HermesSeam:
                             enabled_toolsets=toolsets if toolsets is not None else spec["toolsets"],
                             max_iterations=max_iterations, event_callback=on_event,
                             **(callbacks or {}), **kwargs)
+            if control is not None:
+                control["agent"] = agent  # lets the caller interrupt (see interrupt())
+                if control.get("stop"):
+                    interrupt(control, control["stop"])
             out = agent.run_conversation(prompt, conversation_history=history) if history else agent.run_conversation(prompt)
             text = (out.get("final_response") if isinstance(out, dict) else str(out)) or ""
             failed = bool(isinstance(out, dict) and out.get("failed"))
