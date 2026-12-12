@@ -22,7 +22,7 @@ $mode = if ($args.Count) { $args[0] } else { "" }
 $rest = if ($args.Count -gt 1) { $args[1..($args.Count - 1)] } else { @() }
 switch ($mode) {
   "--sync-only" { "environment ready" }
-  "--mcp" { & $py -m mcp.server @rest }
-  "--cli" { & $py -m cli @rest }
+  "--mcp" { & $py mcp/server.py @rest }
+  "--cli" { & $py cli.py @rest }
   default { "Assimilis: http://127.0.0.1:8780/"; & $py -m server.app @args }
 }

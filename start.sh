@@ -25,7 +25,7 @@ sync_env() {
 mkdir -p data
 case "${1:-}" in
   --sync-only) echo "environment ready" ;;
-  --mcp) shift; exec "$PY" -m mcp.server "$@" ;;
-  --cli) shift; exec "$PY" -m cli "$@" ;;
+  --mcp) shift; exec "$PY" mcp/server.py "$@" ;;
+  --cli) shift; exec "$PY" cli.py "$@" ;;
   *) echo "Assimilis: http://127.0.0.1:${ASSIMILIS_PORT:-8780}/"; exec "$PY" -m server.app "$@" ;;
 esac
