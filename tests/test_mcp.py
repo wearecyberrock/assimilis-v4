@@ -238,3 +238,14 @@ def test_cli_subcommands_and_mcp_flag(data_dir):
         if proc.stdin:
             proc.stdin.close()
         proc.wait(timeout=15)
+
+
+def test_cli_subcommand_url_does_not_clobber_server_url(data_dir):
+    import cli
+    from core.mcp_tools import ToolRegistry
+    state = State()
+    parser = cli._build_parser(ToolRegistry(state).list_tools())
+    ns = parser.parse_args(["--url", "http://127.0.0.1:8780", "forge-register-harness",
+                            "--id", "carmic-v2", "--url", "http://127.0.0.1:4310"])
+    assert ns._server_url == "http://127.0.0.1:8780"
+    assert ns.url == "http://127.0.0.1:4310"

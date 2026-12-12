@@ -76,8 +76,8 @@ def _rpc_http(url: str, token: str, method: str, params: dict[str, Any] | None =
 def _build_parser(tools: list[dict[str, Any]]) -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="assimilis", description="Assimilis V4 CLI & MCP interface")
     p.add_argument("--mcp", action="store_true", help="Run the stdio JSON-RPC 2.0 MCP server")
-    p.add_argument("--url", default=os.environ.get("ASSIMILIS_URL", ""), help="Optional running Assimilis server URL")
-    p.add_argument("--token", default=os.environ.get("ASSIMILIS_TOKEN", ""), help="Optional Bearer token")
+    p.add_argument("--url", dest="_server_url", default=os.environ.get("ASSIMILIS_URL", ""), help="Optional running Assimilis server URL")
+    p.add_argument("--token", dest="_server_token", default=os.environ.get("ASSIMILIS_TOKEN", ""), help="Optional Bearer token")
     sub = p.add_subparsers(dest="cmd")
 
     sub.add_parser("tools", help="List all available Assimilis MCP tools")
@@ -124,8 +124,8 @@ async def _run_async(raw_argv: list[str]) -> int:
         parser.print_help()
         return 0
 
-    url = (ns.url or "").strip()
-    token = (ns.token or "").strip()
+    url = (ns._server_url or "").strip()
+    token = (ns._server_token or "").strip()
 
     try:
         if ns.cmd == "serve":

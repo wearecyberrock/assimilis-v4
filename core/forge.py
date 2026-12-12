@@ -27,7 +27,7 @@ DEFAULT_HARNESS_SLOTS: dict[str, dict[str, Any]] = {
     "carmic-v2": {
         "id": "carmic-v2", "name": "Carmic V2", "builtin_slot": True, "enabled": False,
         "description": "Carmic V2 creative/video harness (stdio MCP + Reference Packs + Variation Grids).",
-        "path": "", "command": [], "url": "http://127.0.0.1:4173", "canvas_kind": "external",
+        "path": "", "command": [], "url": "http://127.0.0.1:4310", "canvas_kind": "external",
         "default_entrypoints": ["mcp/server.mjs", "mcp/server.py"], "env": {}, "tools": [], "canvas_id": None,
     },
     "assimilis-design": {
