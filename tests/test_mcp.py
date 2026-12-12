@@ -3,8 +3,10 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import subprocess
 import sys
+import threading
 from pathlib import Path
 from urllib.parse import quote
 
@@ -26,14 +28,35 @@ REQUIRED_TOOLS = {
 }
 
 
+STDIO_TIMEOUT = 90.0
+
+
+def _spawn_stdio(args: list[str], env: dict, log: Path) -> subprocess.Popen:
+    """Start a stdio MCP child. Its stderr goes to a file: an undrained stderr pipe fills (~4 KB on Windows) and
+    blocks the child, and UTF-8 is forced because Windows pipes default to cp1252."""
+    env = {**env, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
+    proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=log.open("wb"),
+                            text=True, encoding="utf-8", errors="replace", cwd=str(ROOT), env=env)
+    proc._log = log  # type: ignore[attr-defined]
+    return proc
+
+
 def _send_stdio(proc: subprocess.Popen, payload: dict) -> dict | None:
     assert proc.stdin and proc.stdout
     proc.stdin.write(json.dumps(payload) + "\n")
     proc.stdin.flush()
     if "id" not in payload:
         return None
-    line = proc.stdout.readline()
-    assert line, f"MCP server closed stdout early. stderr={proc.stderr.read() if proc.stderr else ''}"
+    box: queue.Queue[str] = queue.Queue()
+    threading.Thread(target=lambda: box.put(proc.stdout.readline()), daemon=True).start()
+    log = getattr(proc, "_log", None)
+    try:
+        line = box.get(timeout=STDIO_TIMEOUT)
+    except queue.Empty:
+        proc.kill()
+        raise AssertionError(f"No MCP reply to {payload.get('method')} in {STDIO_TIMEOUT}s. "
+                             f"stderr={log.read_text('utf-8', 'replace')[-4000:] if log else ''}")
+    assert line, f"MCP server closed stdout early. stderr={log.read_text('utf-8', 'replace')[-4000:] if log else ''}"
     return json.loads(line)
 
 
@@ -51,11 +74,7 @@ def test_stdio_mcp_subprocess_e2e(data_dir):
 
         env = {**os.environ, "ASSIMILIS_DATA": str(data_dir), "HERMES_HOME": str(data_dir / "hermes")}
         env.pop("ASSIMILIS_URL", None)
-        proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "mcp" / "server.py")],
-            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, cwd=str(ROOT), env=env,
-        )
+        proc = _spawn_stdio([sys.executable, str(ROOT / "mcp" / "server.py")], env, data_dir / "mcp-stdio.log")
         try:
             init = _send_stdio(proc, {"jsonrpc": "2.0", "id": 1, "method": "initialize",
                                       "params": {"protocolVersion": "2024-11-05", "clientInfo": {"name": "pytest"}}})
@@ -226,11 +245,7 @@ def test_cli_subcommands_and_mcp_flag(data_dir):
     assert any("CLI stores facts" in r["text"] for r in recalled["results"])
 
     # cli.py --mcp speaks stdio JSON-RPC
-    proc = subprocess.Popen(
-        [sys.executable, str(ROOT / "cli.py"), "--mcp"],
-        stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-        text=True, cwd=str(ROOT), env=env,
-    )
+    proc = _spawn_stdio([sys.executable, str(ROOT / "cli.py"), "--mcp"], env, data_dir / "cli-mcp.log")
     try:
         pong = _send_stdio(proc, {"jsonrpc": "2.0", "id": 99, "method": "ping"})
         assert pong and pong["result"] == {}
@@ -241,7 +256,11 @@ def test_cli_subcommands_and_mcp_flag(data_dir):
 
 
 def test_cli_subcommand_url_does_not_clobber_server_url(data_dir):
-    import cli
+    import importlib.util
+    # Load v4's cli.py by path: vendor/hermes-agent also has a top-level cli.py that may already be on sys.path.
+    spec = importlib.util.spec_from_file_location("assimilis_cli", ROOT / "cli.py")
+    cli = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli)
     from core.mcp_tools import ToolRegistry
     state = State()
     parser = cli._build_parser(ToolRegistry(state).list_tools())

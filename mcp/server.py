@@ -44,6 +44,10 @@ def _forward_http(url: str, raw: bytes, token: str | None) -> dict | list | None
 
 async def serve_stdio(*, server_url: str | None = None, token: str | None = None,
                       state: State | None = None) -> None:
+    # Windows pipes default to cp1252: read and write UTF-8, and never let an unencodable log line kill the server.
+    for stream, errors in ((sys.stdin, "replace"), (sys.stdout, "strict"), (sys.stderr, "backslashreplace")):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors=errors)
     # Keep protocol output exclusively on the original stdout; redirect stray prints (e.g. Hermes) to stderr.
     proto_out = sys.stdout
     sys.stdout = sys.stderr
